@@ -81,23 +81,35 @@ def test_agresti_coull_hand_computed():
     # A: N=100, n=4, k=1 -> p~ = 3/8 = .375, var = .375*.625/8 = .0292969,
     #    fpc = (100-4)/(100-1) = .969697 -> var = .0284091; N^2 var = 284.091
     # B (census): N=3, n=3, k=1 -> exactly 1, no variance
-    # centre = 100*.375 + 1 = 38.5; sd = sqrt(284.091) = 16.8550
-    # half = 1.959964 * 16.8550 = 33.0352 -> [5.4648, 71.5352]; point estimate 26
+    # point estimate = 100*1/4 + 1 = 26 (observed rates); the interval is centred on it
+    # sd = sqrt(284.091) = 16.8550; half = 1.959964 * 16.8550 = 33.0352
+    # -> lower 26 - 33.0352 < 0, clipped to 0; upper 59.0352
     strata = {"A": _stratum(100, [1, 0, 0, 0]), "B": _stratum(3, [1, 0, 0])}
     est, lo, hi = stratified_agresti_coull(strata, flag)
     assert est == pytest.approx(26.0)
-    assert lo == pytest.approx(5.4648, abs=1e-3)
-    assert hi == pytest.approx(71.5352, abs=1e-3)
+    assert lo == 0.0
+    assert hi == pytest.approx(59.0352, abs=1e-3)
+
+
+def test_agresti_coull_centred_on_point_estimate():
+    # A: N=1000, n=50, k=10 -> est 200; p~ = 12/54 = .222222, var = .222222*.777778/54
+    #    = .00320073; fpc = 950/999 = .950951 -> .00304374; N^2 var = 3043.74
+    # half = 1.959964 * 55.1701 = 108.131 -> [91.869, 308.131], symmetric around 200
+    est, lo, hi = stratified_agresti_coull({"A": _stratum(1000, [1] * 10 + [0] * 40)}, flag)
+    assert est == pytest.approx(200.0)
+    assert lo == pytest.approx(91.869, abs=1e-2)
+    assert hi == pytest.approx(308.131, abs=1e-2)
+    assert (est - lo) == pytest.approx(hi - est)
 
 
 def test_agresti_coull_zero_disagreements():
     # N=277, n=28, k=0 -> p~ = 2/32 = .0625, var = .0625*.9375/32 = .00183105,
     # fpc = 249/276 = .902174 -> .00165193; N^2 var = 76729 * .00165193 = 126.751
-    # centre = 277*.0625 = 17.3125; half = 1.959964 * 11.2584 = 22.0661
-    # -> lower 17.3125 - 22.0661 < 0, clipped to 0; upper 39.3786
+    # point estimate 0; half = 1.959964 * sqrt(126.751) = 1.959964 * 11.2584 = 22.0661
+    # -> [0, 22.0661]: 0 of 28 still gives a positive upper bound
     est, lo, hi = stratified_agresti_coull({"A": _stratum(277, [0] * 28)}, flag)
     assert est == 0.0 and lo == 0.0
-    assert hi == pytest.approx(39.3786, abs=1e-3)
+    assert hi == pytest.approx(22.0661, abs=1e-3)
 
 
 def test_agresti_coull_fpc_shrinks_with_sampling_fraction():
@@ -114,8 +126,12 @@ def test_agresti_coull_census_only_is_exact_and_clipped_to_pool():
     assert est == pytest.approx(10.0) and hi <= 10.0
 
 
-def test_primary_is_narrower_than_conservative_bound():
+def test_conservative_bound_is_wider_than_primary():
+    # Containment is NOT guaranteed: near zero the symmetric primary interval is
+    # clipped at 0, below the Wilson lower bound (here 0 vs 7.6). The conservative
+    # bound is wider overall and higher at the top.
     strata = {c: _stratum(277, [1] + [0] * 27) for c in "ABCDEFG"}
     _, lo, hi = stratified_agresti_coull(strata, flag)
     _, clo, chi = bonferroni_wilson_bound(strata, flag)
-    assert clo <= lo and hi <= chi
+    assert hi < chi
+    assert (hi - lo) < (chi - clo)

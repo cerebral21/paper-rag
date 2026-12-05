@@ -45,3 +45,26 @@ Recompute the statistics with `python scripts/label_stats.py`.
 **Note on the prompt.** Two sentences go beyond the CLAUDE.md rubric: "a passage
 that merely mentions the question's terms ... is 0" and the false-premise
 sentence. Both restate the rubric's "relevant only by sharing keywords" case.
+
+## Human validation: analysis fixed in advance
+
+These choices were fixed before any human label existed. They are recorded here
+so that the validation result cannot have shaped them.
+
+- **Agreement metric and threshold** (from CLAUDE.md): binary Cohen's kappa,
+  relevant = label >= 1, threshold 0.70, computed on the blind `human_label`
+  (before adjudication) by `scripts/agreement.py`.
+- **Sample:** 100 pairs, `scripts/draw_sample.py`, seed 20261207, committed in
+  `eval/human_sample.csv` (strata = question type x LLM label).
+- **Pool estimate interval, frozen on 2026-12-06 before any human labels
+  existed:**
+  - Point estimate: sum over strata of pool size x observed disagreement rate.
+  - Primary 95% interval: standard stratified-sampling interval, centred on the
+    point estimate. The per-stratum variance uses the Agresti-Coull rate
+    (k+2)/(n+4) and the finite-population correction (N-n)/(N-1). Variances are
+    summed over strata, a normal approximation is used, and the result is
+    clipped to [0, pool size].
+  - Secondary conservative bound: per-stratum Wilson intervals at confidence
+    1 - 0.05/H (Bonferroni over the H randomly sampled strata), summed.
+  - In both, fully sampled (census) strata are counted exactly.
+  - `scripts/agreement.py` is not to be changed further unless a bug is found.

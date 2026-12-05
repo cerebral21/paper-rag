@@ -13,15 +13,14 @@ Reports, on the 100-pair sample:
 - binary kappa, strict (label = 2); quadratic-weighted kappa; confusion matrix
 - disagreement rate per stratum (graded and binary)
 - a pool-weighted (stratified) estimate of how many of the pool's LLM labels
-  would change under human review (interval choice fixed before any human
-  labels existed):
+  would change under human review (interval method frozen on 2026-12-06,
+  before any human labels existed):
     point estimate = sum_h N_h * k_h / n_h
-    PRIMARY 95% interval (standard stratified sampling, Agresti-Coull):
-      per random stratum  p~_h = (k_h + 2) / (n_h + 4)
+    PRIMARY 95% interval (standard stratified sampling):
+      per random stratum  p~_h = (k_h + 2) / (n_h + 4)     (Agresti-Coull, variance only)
                           var_h = p~_h (1 - p~_h) / (n_h + 4) * (N_h - n_h) / (N_h - 1)
-      interval = sum_h N_h p~_h  +/- 1.96 * sqrt(sum_h N_h^2 var_h)
-      (centred on the adjusted proportions, so it is not symmetric around the
-      point estimate; clipped to [0, pool size])
+      interval = point estimate +/- 1.96 * sqrt(sum_h N_h^2 var_h),
+      clipped to [0, pool size]
     SECONDARY conservative bound (Bonferroni-Wilson):
       [sum_h N_h * L_h, sum_h N_h * U_h], [L_h, U_h] a Wilson interval at
       confidence 1 - 0.05/H over the H random strata; coverage >= 95% by the
@@ -71,13 +70,14 @@ def wilson(k, n, z):
 def stratified_agresti_coull(strata, flag, alpha=0.05):
     """Primary interval: (point estimate, lower, upper) for the pool total of `flag`.
 
-    Point estimate: sum_h N_h k_h/n_h. Interval: stratified normal approximation
-    with Agresti-Coull proportions (k+2)/(n+4) and the finite-population
-    correction (N-n)/(N-1), centred on sum_h N_h p~_h, clipped to [0, sum N_h].
-    Census strata are exact.
+    Point estimate: sum_h N_h k_h/n_h (observed rates); the interval is centred
+    on it. Variance: Agresti-Coull proportions (k+2)/(n+4) per random stratum
+    with the finite-population correction (N-n)/(N-1), summed over strata;
+    normal approximation; clipped to [0, sum N_h]. Census strata are exact
+    (no variance).
     """
     z = NormalDist().inv_cdf(1 - alpha / 2)
-    est = centre = var = 0.0
+    est = var = 0.0
     pool = 0
     for s in strata.values():
         n, N = len(s["pairs"]), s["pool_size"]
@@ -85,14 +85,12 @@ def stratified_agresti_coull(strata, flag, alpha=0.05):
         est += N * k / n
         pool += N
         if n >= N:
-            centre += k
             continue
         pt = (k + 2) / (n + 4)
         fpc = (N - n) / (N - 1)
-        centre += N * pt
         var += N * N * pt * (1 - pt) / (n + 4) * fpc
     half = z * math.sqrt(var)
-    return est, max(0.0, centre - half), min(float(pool), centre + half)
+    return est, max(0.0, est - half), min(float(pool), est + half)
 
 
 def bonferroni_wilson_bound(strata, flag, alpha=0.05):
@@ -216,9 +214,9 @@ def main():
     n_random = sum(1 for s in per.values() if s["selection"] != "census")
     L += ["", f"Pool-weighted estimate for all {pool_n} pool pairs. Point estimate: "
           "sum over strata of pool size x observed disagreement rate. 95% interval "
-          "(primary): standard stratified-sampling interval with Agresti-Coull "
-          "proportions (k+2)/(n+4) and finite-population correction, normal "
-          "approximation, centred on the adjusted proportions. Conservative bound "
+          "(primary): standard stratified-sampling interval centred on the point "
+          "estimate, with per-stratum variance from Agresti-Coull proportions (k+2)/(n+4) "
+          "and finite-population correction, normal approximation. Conservative bound "
           f"(secondary): summed Wilson bounds at confidence 1 - 0.05/{n_random} "
           f"(Bonferroni over the {n_random} randomly sampled strata). Census strata are "
           "exact in both.", "",
