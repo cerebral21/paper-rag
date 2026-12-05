@@ -1,7 +1,19 @@
 from langchain_openai import ChatOpenAI
 from dotenv import load_dotenv
 
+import config
+
 load_dotenv()
+
+_llm = None
+
+
+def _get_llm():
+    """Create the LLM client once and reuse it across queries."""
+    global _llm
+    if _llm is None:
+        _llm = ChatOpenAI(model=config.LLM_MODEL, temperature=config.LLM_TEMPERATURE)
+    return _llm
 
 
 def generate_answer(query: str, retrieved_docs):
@@ -45,6 +57,5 @@ Question: {query}
 
 Answer:"""
 
-    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
-    response = llm.invoke(prompt)
+    response = _get_llm().invoke(prompt)
     return response.content

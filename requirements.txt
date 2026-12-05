@@ -1,0 +1,20 @@
+# Minimum versions; for an exact lock of a working environment run:
+#   pip freeze > requirements.lock
+chromadb==1.5.5
+langchain==1.2.13
+langchain-chroma==1.1.0
+langchain-classic==1.0.3
+langchain-community==0.4.1
+langchain-core==1.2.20
+langchain-huggingface==1.2.1
+langchain-openai==1.1.11
+langchain-text-splitters==1.1.1
+numpy==2.4.3
+openai==2.29.0
+PyMuPDF==1.27.2.2
+rank-bm25==0.2.2
+sentence-transformers==5.3.0
+torch==2.10.0
+transformers==5.3.0
+python-dotenv>=1.0
+

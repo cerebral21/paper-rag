@@ -1,23 +1,15 @@
 import os
-import warnings
-import logging
 import re
-from datetime import datetime
 
-os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
-os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
-os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
-os.environ["TOKENIZERS_PARALLELISM"] = "false"
-warnings.filterwarnings("ignore")
-logging.getLogger().setLevel(logging.ERROR)
-
+import src.quiet  # noqa: F401  (must come before HF/LangChain imports)
+import config
 from src.embeddings import load_vector_store
 from src.retrieval import retrieve_hybrid
 from src.generation import generate_answer
 
 
-QUESTIONS_FILE = "questions.txt"
-OUTPUT_DIR = "results"
+QUESTIONS_FILE = config.QUESTIONS_FILE
+OUTPUT_DIR = config.RESULTS_DIR
 
 
 def slugify(text, max_len=50):
@@ -77,7 +69,7 @@ def run_batch():
         print(f"\n[{i}/{len(questions)}] {question[:80]}...")
 
         # Retrieve
-        results = retrieve_hybrid(vector_store, question, max_results=10)
+        results = retrieve_hybrid(vector_store, question)
 
         # Generate answer
         answer = generate_answer(question, results)

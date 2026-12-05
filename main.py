@@ -1,17 +1,7 @@
 """
 Interactive single-query mode. For batch evaluation, use batch_query.py instead.
 """
-import os
-import warnings
-import logging
-
-os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
-os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
-os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
-os.environ["TOKENIZERS_PARALLELISM"] = "false"
-warnings.filterwarnings("ignore")
-logging.getLogger().setLevel(logging.ERROR)
-
+import src.quiet  # noqa: F401  (must come before HF/LangChain imports)
 from src.embeddings import load_vector_store
 from src.retrieval import retrieve_hybrid
 from src.generation import generate_answer

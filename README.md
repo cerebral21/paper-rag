@@ -116,18 +116,23 @@ I read each of the 25 answers against its retrieved passages and flagged any cla
 ## Project structure
 
 ```
+config.py            All tunable settings (models, k values, thresholds, paths)
 ingest.py            Build the vector store and BM25 chunk store (run once)
 batch_query.py       Run every question in questions.txt, save to results/
 main.py              Interactive single-question mode
 questions.txt        The 25 evaluation questions
+requirements.txt     Python dependencies
 results_25_final/    Outputs of the final configuration (one file per question)
 data/documents/      The PDF corpus
 src/
   chunking.py        Column-aware loading, chunking, reference filtering
   embeddings.py      ChromaDB vector store
-  retreival.py       Hybrid retrieval (semantic + BM25 + RRF + cross-encoder)
+  retrieval.py       Hybrid retrieval (semantic + BM25 + RRF + cross-encoder)
   generation.py      Grounded answer generation
+  quiet.py           Silences noisy third-party logging
 ```
+
+All model names, candidate counts, the RRF constant, the re-ranking cutoff and chunk sizes live in `config.py`, so an experiment such as swapping the embedding model is a one-line change (re-run `ingest.py` afterwards).
 
 ## Setup
 
@@ -139,9 +144,7 @@ cd paper-rag
 python -m venv venv
 source venv/bin/activate            # Windows: venv\Scripts\activate
 
-pip install langchain langchain-openai langchain-community langchain-chroma \
-            langchain-text-splitters langchain-huggingface chromadb \
-            sentence-transformers pymupdf rank_bm25 python-dotenv numpy
+pip install -r requirements.txt
 
 echo "OPENAI_API_KEY=your-key-here" > .env     # never commit this file
 
@@ -158,7 +161,6 @@ PyMuPDF, LangChain text splitters, ChromaDB, `all-MiniLM-L6-v2` embeddings, `ran
 
 - **No held-out question set.** Write a fresh set of questions, fixed before any further tuning, and report results on it separately.
 - **Make precision reproducible.** Save per-question, per-passage relevance judgments for each configuration in a CSV and compute precision from it with a script.
-- **BM25 index is rebuilt on every query** from `chunk_store.json`; build it once and cache it.
 - **BM25 tokenization** is plain lowercase whitespace splitting, with no punctuation handling or stemming.
 - **Latency:** cross-encoder re-ranking adds a few seconds per query.
 - **Chunking comparison:** evaluate semantic (paragraph) chunking against fixed-size on the same question set.

@@ -1,0 +1,24 @@
+# Secrets
+.env
+
+# Generated indexes and outputs (rebuild with ingest.py / batch_query.py)
+.chroma/
+chunk_store.json
+results/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+rag_env/
+.venv/
+.venv_check/
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local archives and old experiment outputs (results_25_final/ is the committed baseline)
+*.zip
+results_*/
+!results_25_final/

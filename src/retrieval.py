@@ -5,11 +5,15 @@ from rank_bm25 import BM25Okapi
 from langchain_core.documents import Document
 from sentence_transformers import CrossEncoder
 
+import config
+
 # ============================================================
-# BM25 INDEX — built once at ingestion, loaded at query time
+# BM25 INDEX — chunks saved at ingestion; index built once per process
 # ============================================================
 
-CHUNK_STORE_PATH = "./chunk_store.json"
+CHUNK_STORE_PATH = config.CHUNK_STORE_PATH
+
+_bm25_cache = None  # (BM25Okapi, chunk_data), built on first query
 
 
 def save_chunks_for_bm25(chunks):
@@ -54,20 +58,32 @@ def retrieve_simple(vector_store, query: str, k: int = 5):
     return results
 
 
-def retrieve_semantic(vector_store, query: str, k: int = 20):
+def retrieve_semantic(vector_store, query: str, k: int = config.SEMANTIC_K):
     """Semantic search returning top-k results."""
     results = vector_store.similarity_search_with_score(query, k=k)
     return results
 
 
-def retrieve_bm25(query: str, k: int = 20):
+def _get_bm25():
+    """Build the BM25 index once per process and reuse it for every query.
+
+    Previously the index was rebuilt from chunk_store.json on every query.
+    Scores are identical; only the repeated work is removed.
+    """
+    global _bm25_cache
+    if _bm25_cache is None:
+        chunk_data = _load_chunks_from_store()
+        corpus = [_tokenize(c["content"]) for c in chunk_data]
+        _bm25_cache = (BM25Okapi(corpus), chunk_data)
+    return _bm25_cache
+
+
+def retrieve_bm25(query: str, k: int = config.BM25_K):
     """
     BM25 keyword search over saved chunks.
     Returns list of (Document, score) tuples.
     """
-    chunk_data = _load_chunks_from_store()
-    corpus = [_tokenize(c["content"]) for c in chunk_data]
-    bm25 = BM25Okapi(corpus)
+    bm25, chunk_data = _get_bm25()
 
     query_tokens = _tokenize(query)
     scores = bm25.get_scores(query_tokens)
@@ -86,7 +102,7 @@ def retrieve_bm25(query: str, k: int = 20):
     return results
 
 
-def reciprocal_rank_fusion(result_lists, k_rrf=60):
+def reciprocal_rank_fusion(result_lists, k_rrf=config.RRF_K):
     """
     Combine multiple ranked lists using Reciprocal Rank Fusion.
 
@@ -129,7 +145,7 @@ def _get_cross_encoder():
     """Lazy-load the cross-encoder model (loaded once, reused)."""
     global _cross_encoder
     if _cross_encoder is None:
-        _cross_encoder = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+        _cross_encoder = CrossEncoder(config.CROSS_ENCODER_MODEL)
         # Print only on first load
         print("Cross-encoder loaded.")
     return _cross_encoder
@@ -163,33 +179,25 @@ def rerank_with_cross_encoder(query: str, results, top_k: int = 5):
 # MAIN RETRIEVAL FUNCTION — combines everything
 # ============================================================
 
-def retrieve_hybrid(vector_store, query: str, max_results: int = 10, min_score: float = -2.0):
+def retrieve_hybrid(vector_store, query: str,
+                    max_results: int = config.MAX_RESULTS,
+                    min_score: float = config.MIN_RERANK_SCORE):
     """
     Full hybrid retrieval pipeline:
-    1. Semantic search (top 20 candidates)
-    2. BM25 keyword search (top 20 candidates)
+    1. Semantic search (top SEMANTIC_K candidates)
+    2. BM25 keyword search (top BM25_K candidates)
     3. Reciprocal Rank Fusion to merge both lists
-    4. Cross-encoder re-ranking on top 20 fused results
-    5. Return top k results
+    4. Cross-encoder re-ranking of the top RERANK_CANDIDATES fused results
+    5. Keep passages scoring >= min_score, at most max_results
     """
-    # Step 1: Semantic search
-    semantic_results = retrieve_semantic(vector_store, query, k=20)
+    semantic_results = retrieve_semantic(vector_store, query)
+    bm25_results = retrieve_bm25(query)
 
-    # Step 2: BM25 search
-    bm25_results = retrieve_bm25(query, k=20)
+    fused_results = reciprocal_rank_fusion([semantic_results, bm25_results])
 
-    # Step 3: Fuse with RRF
-    fused_results = reciprocal_rank_fusion(
-        [semantic_results, bm25_results],
-        k_rrf=60,
-    )
+    top_candidates = fused_results[:config.RERANK_CANDIDATES]
+    reranked = rerank_with_cross_encoder(query, top_candidates,
+                                         top_k=config.RERANK_CANDIDATES)
 
-    # Step 4: Re-rank top 20 fused results with cross-encoder
-    top_candidates = fused_results[:20]
-    reranked = rerank_with_cross_encoder(query, top_candidates, top_k=20)
-    
-    # Step 5: Score threshold is the only filter
     filtered = [(doc, score) for doc, score in reranked if score >= min_score]
-    
-    # Step 6: Cap at max_results to prevent overwhelming the LLM
     return filtered[:max_results]
