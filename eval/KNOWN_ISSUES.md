@@ -36,3 +36,14 @@ metric differences.
 **Related.** The tests in `tests/test_rrf.py` pin down the current behaviour
 (`test_known_issue_same_text_different_page_is_merged`); that test must change
 together with the fix.
+
+## 2. Question-type split differs from the README (documentation)
+
+The README states the 25 questions are 15 answerable, 5 partially answerable
+and 5 not answerable. The owner's corpus coverage check (assigned by checking
+the PDFs, not from system outputs; recorded in `eval/questions.csv`,
+`type_basis` column) gives **16 answerable, 5 partial, 4 not answerable**.
+All metrics use `eval/questions.csv`. The README's split must be corrected when
+the Evaluation section is rewritten. q22 has a false premise (GBDT is in
+unified_LTR, not hybrid LTR); q02, q09 and q19 are borderline (see the `note`
+column).
