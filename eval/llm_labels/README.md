@@ -1,0 +1,47 @@
+# LLM relevance labels (drafts)
+
+These are **LLM labels, not final labels**. `final_label` in `eval/labels.csv`
+stays empty until the human validation step (CLAUDE.md Phase 2, steps 6–7).
+
+| file | what |
+|---|---|
+| `pass1.jsonl` | Labels for all 719 pool pairs. Copied into `eval/labels.csv` (`llm_label`, `llm_reason`). |
+| `pass2.jsonl` | An independent relabel of 50 pairs, drawn with `random.Random(20261206).sample(<eval/pool.jsonl lines in file order>, 50)`. Used only for LLM-vs-LLM agreement. |
+
+**Judges.** Each pass was done by a separate Claude Code subagent (general-purpose,
+Claude Opus 5.5) in a fresh context, run on 2026-12-05/06. Each subagent was given
+only a folder of batch files containing `question_id`, question, `chunk_id` and
+passage text, copied from `eval/pool.jsonl` (pass 1: 18 batches of 40 in pool
+order; pass 2: 2 batches of 25 in sample order), plus the prompt below. It was told
+not to read anything else, and did not see run files, metrics, provenance, the
+other pass, or the question types. Both subagents reported reading only their
+input and output files.
+
+Recompute the statistics with `python scripts/label_stats.py`.
+
+## Prompt (identical for both passes apart from folder paths and batch count)
+
+> You are a relevance judge. Your task is to grade (question, passage) pairs for a retrieval evaluation.
+>
+> INPUT: the folder `<folder>/in/` contains `batch_01.jsonl ...`. Each line is a JSON object: question_id, question, chunk_id, text (the passage).
+>
+> STRICT RULES ON WHAT YOU MAY READ:
+> - Read ONLY the files in that `in/` folder and your own output files in the `out/` folder next to it.
+> - Do not open any other file or directory, do not search the filesystem, do not use the web. You must judge from the passage text alone.
+>
+> RUBRIC (graded relevance):
+> - 2: the passage directly answers the question, or contains a key part of the answer.
+> - 1: on topic and partly useful, but doesn't answer the question on its own.
+> - 0: not relevant, or relevant only by sharing keywords.
+>
+> Judge the passage text alone, not your knowledge of the paper or field. A passage that merely mentions the question's terms without informing the answer is 0. Some questions may contain a false premise or ask about something the passages do not cover; judge each passage on whether it actually helps answer the question as asked. Judge each pair independently.
+>
+> PROCEDURE:
+> - Process batches in order. For `batch_NN.jsonl`, write `<folder>/out/batch_NN.jsonl` with exactly one line per input line, in the same order: `{"question_id": ..., "chunk_id": ..., "llm_label": 0|1|2 (integer), "llm_reason": "<one short sentence>"}`.
+> - Write each batch's output file as soon as that batch is done (save after every batch). If an output file for a batch already exists and has the same number of lines as its input, skip that batch (resume).
+> - Read each input file fully; read the whole passage text for every pair before judging.
+> - When all batches are done, check that every out file has the same line count and chunk_ids as its in file, and report: total pairs labelled, and the count of labels 0/1/2. Do not include the labels themselves in your final message.
+
+**Note on the prompt.** Two sentences go beyond the CLAUDE.md rubric: "a passage
+that merely mentions the question's terms ... is 0" and the false-premise
+sentence. Both restate the rubric's "relevant only by sharing keywords" case.

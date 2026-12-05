@@ -99,3 +99,55 @@ def is_abstention(answer):
     """True for the fixed no-passages message and for the LLM's own refusal,
     both of which start with ABSTENTION_PREFIX. Partial answers do not."""
     return answer.strip().startswith(ABSTENTION_PREFIX)
+
+
+# ------------------------------------------------------------ agreement
+
+def confusion_matrix(a, b, classes=(0, 1, 2)):
+    """Counts m[i][j] = number of items rated classes[i] by a and classes[j] by b."""
+    idx = {c: i for i, c in enumerate(classes)}
+    m = [[0] * len(classes) for _ in classes]
+    for x, y in zip(a, b, strict=True):
+        m[idx[x]][idx[y]] += 1
+    return m
+
+
+def raw_agreement(a, b):
+    a, b = list(a), list(b)
+    if len(a) != len(b) or not a:
+        raise ValueError("need two equal-length, non-empty label lists")
+    return sum(x == y for x, y in zip(a, b)) / len(a)
+
+
+def weighted_kappa(a, b, classes=(0, 1, 2), weights="quadratic"):
+    """Cohen's kappa; weights None = unweighted, "linear" or "quadratic".
+    Returns None when chance agreement is total (kappa undefined)."""
+    m = confusion_matrix(a, b, classes)
+    k, n = len(classes), sum(map(sum, m))
+    if n == 0:
+        raise ValueError("no items")
+
+    def w(i, j):
+        if weights is None:
+            return 0.0 if i == j else 1.0
+        d = abs(i - j) / (k - 1)
+        return d if weights == "linear" else d * d
+
+    row = [sum(m[i]) / n for i in range(k)]
+    col = [sum(m[i][j] for i in range(k)) / n for j in range(k)]
+    observed = sum(w(i, j) * m[i][j] / n for i in range(k) for j in range(k))
+    expected = sum(w(i, j) * row[i] * col[j] for i in range(k) for j in range(k))
+    if expected == 0:
+        return None
+    return 1.0 - observed / expected
+
+
+def cohen_kappa(a, b, classes):
+    """Unweighted Cohen's kappa."""
+    return weighted_kappa(a, b, classes, weights=None)
+
+
+def binary_kappa(a, b, threshold=LENIENT):
+    """Cohen's kappa on relevant (grade >= threshold) vs not."""
+    return cohen_kappa([int(x >= threshold) for x in a],
+                       [int(y >= threshold) for y in b], classes=(0, 1))

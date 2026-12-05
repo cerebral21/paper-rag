@@ -1,0 +1,50 @@
+{"question_id": "q16", "chunk_id": "7c914c5be83e8661", "llm_label": 0, "llm_reason": "Describes search-based bug localization, unrelated to BM25 query augmentation."}
+{"question_id": "q11", "chunk_id": "d84f1b7bf94efb06", "llm_label": 2, "llm_reason": "Architecture diagram lists the four layers and what each one provides."}
+{"question_id": "q09", "chunk_id": "6f8495dd03322263", "llm_label": 1, "llm_reason": "Describes a ranking estimator using embedding features of Stack Overflow Q&A pairs, partly relevant."}
+{"question_id": "q22", "chunk_id": "11301376631f94cb", "llm_label": 0, "llm_reason": "About GNN variable ordering with LambdaRank, not GBDT re-ranking in the hybrid LTR architecture."}
+{"question_id": "q12", "chunk_id": "446fc2275367f750", "llm_label": 0, "llm_reason": "Related work on classifying Stack Overflow posts; no ethical concerns discussed."}
+{"question_id": "q18", "chunk_id": "9df7d667ba50cd8e", "llm_label": 2, "llm_reason": "States the adaptive layer uses rule-based re-ranking with 20+ feedback signals to reach the NDCG@5 gain."}
+{"question_id": "q04", "chunk_id": "f0189a9a9afcac48", "llm_label": 0, "llm_reason": "Describes query workloads for MICRO; nothing about BM25."}
+{"question_id": "q21", "chunk_id": "92fe44fcc6f8835d", "llm_label": 1, "llm_reason": "Explains how a categorical steering vector is selected and applied, but not how it is constructed."}
+{"question_id": "q18", "chunk_id": "2b588cceb6844e9e", "llm_label": 0, "llm_reason": "Example Google vs Stack Overflow search results; unrelated to SuperLocalMemory re-ranking."}
+{"question_id": "q12", "chunk_id": "0ac4e80e03c5226a", "llm_label": 0, "llm_reason": "About over-refusals in safety-aligned models, not Stack Overflow data ethics."}
+{"question_id": "q10", "chunk_id": "c08a7d8d88b11a65", "llm_label": 0, "llm_reason": "Trust scoring from agent behavioral signals, not user clicks or purchases in LTR."}
+{"question_id": "q22", "chunk_id": "675addd1193eb43a", "llm_label": 0, "llm_reason": "Embedding model benchmark results, unrelated to GBDT re-ranking."}
+{"question_id": "q25", "chunk_id": "e3978d54e0473941", "llm_label": 1, "llm_reason": "Notes Mem0 offers memory-as-a-service, a small piece of the contrast but no direct comparison."}
+{"question_id": "q01", "chunk_id": "1512b0ed525d3d2a", "llm_label": 0, "llm_reason": "Fragment about graph relations with no content on Leiden clustering."}
+{"question_id": "q16", "chunk_id": "2bdf350f8d16c59c", "llm_label": 0, "llm_reason": "About MICRO query execution speedups, not BM25 query augmentation."}
+{"question_id": "q02", "chunk_id": "27d98a2ef6db1027", "llm_label": 0, "llm_reason": "Footnote URL only; nothing about LambdaMART."}
+{"question_id": "q04", "chunk_id": "4e332578b58c0700", "llm_label": 0, "llm_reason": "Discusses rank fusion methods, not BM25 or its limitations."}
+{"question_id": "q24", "chunk_id": "2cb83e7eafc88c09", "llm_label": 0, "llm_reason": "Table caption about programming languages; does not explain multilingual training or pipeline."}
+{"question_id": "q22", "chunk_id": "199ba9c295876491", "llm_label": 0, "llm_reason": "About embedding dimension tradeoffs (MRL), not GBDT re-ranking."}
+{"question_id": "q03", "chunk_id": "c9372dac2e9f6b43", "llm_label": 0, "llm_reason": "Lists paper contributions; no advantages of Stack Overflow as a data source."}
+{"question_id": "q23", "chunk_id": "2b588cceb6844e9e", "llm_label": 0, "llm_reason": "Example search results table; nothing about FTS5 or SuperLocalMemory."}
+{"question_id": "q11", "chunk_id": "f356f5cad013b928", "llm_label": 0, "llm_reason": "Reports search latency scaling, not the layered architecture's contributions."}
+{"question_id": "q16", "chunk_id": "d553dd1aeb8acffe", "llm_label": 0, "llm_reason": "Lists F2LLM-v2 benchmarks; unrelated to BM25 query augmentation."}
+{"question_id": "q03", "chunk_id": "16dfd682bf129b5d", "llm_label": 1, "llm_reason": "Describes Stack Overflow's community voting providing answer scores, one useful property of the platform."}
+{"question_id": "q05", "chunk_id": "4122c7fdc18157f4", "llm_label": 0, "llm_reason": "SAT solver experiment results; nothing about LTR approaches."}
+{"question_id": "q24", "chunk_id": "054b79d53b0299b0", "llm_label": 0, "llm_reason": "Chart axis values and model names only; no training details."}
+{"question_id": "q09", "chunk_id": "bf006400b6fb9efe", "llm_label": 0, "llm_reason": "Acknowledgments section, no content on context embeddings."}
+{"question_id": "q05", "chunk_id": "4e47d2dd01b76ec2", "llm_label": 1, "llm_reason": "Mentions LambdaMART optimizing via pairwise gradients, touching one approach without contrasting them."}
+{"question_id": "q06", "chunk_id": "fa4c6f70df45fb47", "llm_label": 1, "llm_reason": "Says text mining and NLP are used to extract Stack Overflow features for the LTR model, without detail."}
+{"question_id": "q22", "chunk_id": "6f8495dd03322263", "llm_label": 1, "llm_reason": "Shows the context-embedding LTR approach uses a deep neural network, informing the question's premise, but no GBDT."}
+{"question_id": "q06", "chunk_id": "80b444f6a436c80b", "llm_label": 0, "llm_reason": "Section heading only, with no content."}
+{"question_id": "q19", "chunk_id": "3802bdd1352a8d30", "llm_label": 0, "llm_reason": "Defines ranking feedback types in a bandit setting, not cold-start or synthetic bootstrapping."}
+{"question_id": "q09", "chunk_id": "73ea20189e6eecba", "llm_label": 0, "llm_reason": "Defines the MRR metric; nothing on context embeddings."}
+{"question_id": "q03", "chunk_id": "b662f921cce6fca9", "llm_label": 0, "llm_reason": "Research motivation; does not state advantages of Stack Overflow over documented sources."}
+{"question_id": "q24", "chunk_id": "5516505fdd25ef2f", "llm_label": 0, "llm_reason": "Distillation ablation numbers; nothing on multilingual training or the two-stage pipeline."}
+{"question_id": "q22", "chunk_id": "282255984de749c4", "llm_label": 0, "llm_reason": "Training setup on Colab for a deep LTR model; no GBDT or production rationale."}
+{"question_id": "q10", "chunk_id": "46d392edd2104b3b", "llm_label": 2, "llm_reason": "Describes the conversion-weighted engagement label that brings conversion signals like add-to-cart into the unified ranker."}
+{"question_id": "q08", "chunk_id": "e5b9ac2f2795d219", "llm_label": 1, "llm_reason": "Explains LLM refusal behavior generally but does not mention refusal tokens."}
+{"question_id": "q16", "chunk_id": "d0f9c16e6c3bd9e8", "llm_label": 0, "llm_reason": "F2LLM-v2 scalability results, unrelated to BM25 query augmentation."}
+{"question_id": "q18", "chunk_id": "b6d3866ff94ca170", "llm_label": 1, "llm_reason": "Abstract reports the 104% NDCG@5 gain with adaptive re-ranking but not how it is achieved."}
+{"question_id": "q05", "chunk_id": "ac9c540c1c3d6498", "llm_label": 0, "llm_reason": "Lists MTEB task types; no discussion of pointwise, pairwise or listwise LTR."}
+{"question_id": "q12", "chunk_id": "a60bf4b3a972971e", "llm_label": 0, "llm_reason": "Related work on mining question-code pairs; no ethical concerns."}
+{"question_id": "q07", "chunk_id": "b35f469acadb56bc", "llm_label": 0, "llm_reason": "Bibliography entry; does not name metrics used."}
+{"question_id": "q03", "chunk_id": "d02299548ef83f0c", "llm_label": 0, "llm_reason": "Lists research questions; no advantages of Stack Overflow data."}
+{"question_id": "q23", "chunk_id": "428a4bd613bf6685", "llm_label": 0, "llm_reason": "System comparison with other memory systems; FTS5 is not mentioned."}
+{"question_id": "q06", "chunk_id": "04beace4505e54cc", "llm_label": 0, "llm_reason": "Describes experimental comparative analysis, not feature extraction."}
+{"question_id": "q04", "chunk_id": "a07f473b045edd60", "llm_label": 0, "llm_reason": "About F2LLM training data formats, not BM25."}
+{"question_id": "q19", "chunk_id": "a60bf4b3a972971e", "llm_label": 0, "llm_reason": "Related work on Stack Overflow code mining; unrelated to cold-start ranking."}
+{"question_id": "q18", "chunk_id": "428a4bd613bf6685", "llm_label": 0, "llm_reason": "System comparison table discussion; does not explain the re-ranking improvement."}
+{"question_id": "q07", "chunk_id": "21c212a6e6f71c35", "llm_label": 0, "llm_reason": "Bibliography entries; no ranking metrics described."}
