@@ -1,0 +1,22 @@
+{
+  "embed": "e5-large",
+  "model": "intfloat/e5-large-v2",
+  "model_revision": "f169b11e22de13617baa190a028a32f3493550b6",
+  "query_prompt": "query: ",
+  "passage_prompt": "passage: ",
+  "collection": "tech_docs__e5-large",
+  "hnsw_space": "l2",
+  "n_chunks": 1419,
+  "chunk_store_sha256": "c42550f4bec6d1f06088f024f4b607e98d0a5d8049461de8bb8ca077bc37f339",
+  "ingest_seconds": 64.7,
+  "device": "cuda",
+  "gpu": "NVIDIA RTX A2000 8GB Laptop GPU",
+  "torch": "2.10.0+cu128",
+  "embedding_dim": 1024,
+  "passage_norm_min_max": [
+    1.0,
+    1.0
+  ],
+  "query_norm": 1.0,
+  "created_utc": "2026-12-05T17:36:29+00:00"
+}
