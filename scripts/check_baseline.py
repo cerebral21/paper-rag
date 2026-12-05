@@ -176,11 +176,8 @@ def main():
 
     tmpdir, stores_to_close = None, []
     if args.reingest:
-        from src.chunking import load_documents, chunk_fixed_size, filter_reference_chunks
-        docs = load_documents(config.DOCS_DIR)
-        chunks = chunk_fixed_size(docs, chunk_size=config.CHUNK_SIZE,
-                                  chunk_overlap=config.CHUNK_OVERLAP)
-        chunks = filter_reference_chunks(chunks)
+        from src.chunking import build_chunks
+        chunks = build_chunks(config.DOCS_DIR, config.CHUNK_SIZE, config.CHUNK_OVERLAP)
         stored = _load_chunks_from_store()
         same = ([(c.page_content, c.metadata) for c in chunks]
                 == [(c["content"], c["metadata"]) for c in stored])

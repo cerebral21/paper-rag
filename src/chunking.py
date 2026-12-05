@@ -1,3 +1,5 @@
+import hashlib
+
 import fitz
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
@@ -275,3 +277,38 @@ def filter_reference_chunks(chunks):
     removed = len(chunks) - len(filtered)
     print(f"Filtered: {len(chunks)} -> {len(filtered)} chunks ({removed} reference/noise chunks removed)")
     return filtered
+
+# ============================================================
+# STABLE CHUNK IDS
+# ============================================================
+
+def make_chunk_id(source, page, text):
+    """Content-derived chunk ID: first 16 hex chars of sha1(basename|page|text).
+
+    Uses the file's basename, not its path, so the ID is identical on Windows
+    (backslash-separated paths) and Linux (forward slashes).
+    """
+    name = os.path.basename(str(source).replace("\\", "/"))
+    key = f"{name}|{page}|{text}".encode("utf-8")
+    return hashlib.sha1(key).hexdigest()[:16]
+
+
+def assign_chunk_ids(chunks):
+    """Add metadata["chunk_id"] to every chunk (in place). Fails on collisions."""
+    seen = {}
+    for c in chunks:
+        cid = make_chunk_id(c.metadata.get("source", ""), c.metadata.get("page", ""),
+                            c.page_content)
+        if cid in seen:
+            raise ValueError(f"chunk_id collision: {cid}")
+        seen[cid] = True
+        c.metadata["chunk_id"] = cid
+    return chunks
+
+
+def build_chunks(doc_dir, chunk_size, chunk_overlap):
+    """The full chunking pipeline used by ingest: load -> split -> filter -> IDs."""
+    docs = load_documents(doc_dir)
+    chunks = chunk_fixed_size(docs, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+    chunks = filter_reference_chunks(chunks)
+    return assign_chunk_ids(chunks)
