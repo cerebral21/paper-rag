@@ -4,7 +4,7 @@
 # Generated indexes and outputs (rebuild with ingest.py / batch_query.py)
 .chroma/
 chunk_store.json
-results/
+/results/
 
 # Python
 __pycache__/
