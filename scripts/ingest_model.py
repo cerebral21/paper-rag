@@ -4,7 +4,9 @@
 
 Every collection is built from chunk_store.json (written by ingest.py), so all
 models index exactly the same chunks in the same order. The script:
-- refuses to touch the baseline collection (rebuild that with ingest.py),
+- for minilm (the baseline), builds into a temporary directory only, to
+  record its ingest time; the baseline collection is never touched (rebuild
+  that with ingest.py),
 - drops and rebuilds only this model's collection,
 - checks the collection holds every chunk_id of the store,
 - checks every collection uses config.CHROMA_SPACE (fails otherwise),
@@ -27,8 +29,7 @@ def parse_args():
     import config
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--embed", required=True,
-                   choices=[k for k in config.EMBEDDING_MODELS if k != "minilm"])
+    p.add_argument("--embed", required=True, choices=list(config.EMBEDDING_MODELS))
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     return p.parse_args()
 
@@ -56,6 +57,11 @@ def main():
     docs = [Document(page_content=c["content"], metadata=c["metadata"]) for c in store]
     ids = [c["metadata"]["chunk_id"] for c in store]
 
+    tmpdir = None
+    if key == "minilm":
+        import tempfile
+        tmpdir = tempfile.mkdtemp(prefix="chroma_minilm_timing_")
+        config.CHROMA_DIR = tmpdir
     client = chromadb.PersistentClient(path=config.CHROMA_DIR)
     if spec["collection"] in [c.name for c in client.list_collections()]:
         client.delete_collection(spec["collection"])
@@ -76,8 +82,15 @@ def main():
     if got_ids != sorted(ids):
         sys.exit(f"ERROR: collection {spec['collection']} does not hold exactly the "
                  f"chunk store's {len(ids)} chunk_ids")
+    space = (vs._collection.configuration.get("hnsw") or {}).get("space")
     vs._client.close()
-    spaces = check_spaces()  # exits if any collection differs
+    if tmpdir:
+        import shutil
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        config.CHROMA_DIR = "./.chroma"
+    spaces = check_spaces()  # exits if any real collection's metric differs
+    if space != config.CHROMA_SPACE:
+        sys.exit(f"ERROR: {spec['collection']} built with {space!r}, expected {config.CHROMA_SPACE!r}")
 
     record = {
         "embed": key,
@@ -86,7 +99,10 @@ def main():
         "query_prompt": spec["query_prompt"],
         "passage_prompt": spec["passage_prompt"],
         "collection": spec["collection"],
-        "hnsw_space": spaces[spec["collection"]],
+        "hnsw_space": space,
+        "collection_spaces_in_index": spaces,
+        "note": ("timing build in a temporary directory; the baseline collection "
+                 "was built by ingest.py") if tmpdir else None,
         "n_chunks": len(ids),
         "chunk_store_sha256": file_sha256(config.CHUNK_STORE_PATH),
         "ingest_seconds": round(ingest_s, 2),
