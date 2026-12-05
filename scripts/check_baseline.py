@@ -187,14 +187,14 @@ def main():
                      "dense would use different corpora. Re-run ingest.py first.")
         tmpdir = tempfile.mkdtemp(prefix="chroma_check_")
         config.CHROMA_DIR = tmpdir
-        stores_to_close.append(create_vector_store(chunks))
+        stores_to_close.append(create_vector_store(chunks, embed="minilm"))
         print(f"Temporary index: {tmpdir}")
 
     with open(config.QUESTIONS_FILE, encoding="utf-8") as f:
         questions = [ln.strip() for ln in f
                      if ln.strip() and not ln.strip().startswith("#")]
 
-    vector_store = load_vector_store()
+    vector_store = load_vector_store(embed="minilm")  # the baseline is MiniLM
     stores_to_close.append(vector_store)
     embed_dev = getattr(getattr(vector_store.embeddings, "_client", None), "device", "?")
     print(f"Models on: embedder={embed_dev}, cross-encoder={_get_cross_encoder().device}")
