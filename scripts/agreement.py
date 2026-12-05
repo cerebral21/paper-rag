@@ -13,15 +13,21 @@ Reports, on the 100-pair sample:
 - binary kappa, strict (label = 2); quadratic-weighted kappa; confusion matrix
 - disagreement rate per stratum (graded and binary)
 - a pool-weighted (stratified) estimate of how many of the pool's LLM labels
-  would change under human review:
-    point estimate  = sum_h N_h * k_h / n_h
-    95% interval    = [sum_h N_h * L_h, sum_h N_h * U_h]
-  where [L_h, U_h] is a Wilson score interval for stratum h at confidence
-  1 - 0.05/H (Bonferroni over the H randomly sampled strata), so by the union
-  bound the summed interval covers the total with probability >= 95%.
-  0 disagreements out of n still gives an upper bound of z^2/(n + z^2).
-  Census strata (n = N) are counted exactly. Wilson ignores the finite-
-  population correction, which only widens the interval (conservative).
+  would change under human review (interval choice fixed before any human
+  labels existed):
+    point estimate = sum_h N_h * k_h / n_h
+    PRIMARY 95% interval (standard stratified sampling, Agresti-Coull):
+      per random stratum  p~_h = (k_h + 2) / (n_h + 4)
+                          var_h = p~_h (1 - p~_h) / (n_h + 4) * (N_h - n_h) / (N_h - 1)
+      interval = sum_h N_h p~_h  +/- 1.96 * sqrt(sum_h N_h^2 var_h)
+      (centred on the adjusted proportions, so it is not symmetric around the
+      point estimate; clipped to [0, pool size])
+    SECONDARY conservative bound (Bonferroni-Wilson):
+      [sum_h N_h * L_h, sum_h N_h * U_h], [L_h, U_h] a Wilson interval at
+      confidence 1 - 0.05/H over the H random strata; coverage >= 95% by the
+      union bound; no finite-population correction.
+  In both, census strata (n = N) are counted exactly with no variance, and
+  0 disagreements out of n still yields a positive upper bound.
 
 Writes eval/results/agreement.json and eval/results/agreement.md.
 """
@@ -62,8 +68,35 @@ def wilson(k, n, z):
     return max(0.0, centre - half), min(1.0, centre + half)
 
 
-def stratified_total(strata, flag, alpha=0.05):
-    """Estimated number of pool labels with `flag` (a per-pair 0/1 function).
+def stratified_agresti_coull(strata, flag, alpha=0.05):
+    """Primary interval: (point estimate, lower, upper) for the pool total of `flag`.
+
+    Point estimate: sum_h N_h k_h/n_h. Interval: stratified normal approximation
+    with Agresti-Coull proportions (k+2)/(n+4) and the finite-population
+    correction (N-n)/(N-1), centred on sum_h N_h p~_h, clipped to [0, sum N_h].
+    Census strata are exact.
+    """
+    z = NormalDist().inv_cdf(1 - alpha / 2)
+    est = centre = var = 0.0
+    pool = 0
+    for s in strata.values():
+        n, N = len(s["pairs"]), s["pool_size"]
+        k = sum(flag(x) for x in s["pairs"])
+        est += N * k / n
+        pool += N
+        if n >= N:
+            centre += k
+            continue
+        pt = (k + 2) / (n + 4)
+        fpc = (N - n) / (N - 1)
+        centre += N * pt
+        var += N * N * pt * (1 - pt) / (n + 4) * fpc
+    half = z * math.sqrt(var)
+    return est, max(0.0, centre - half), min(float(pool), centre + half)
+
+
+def bonferroni_wilson_bound(strata, flag, alpha=0.05):
+    """Secondary conservative bound for the pool total of `flag` (a 0/1 function).
 
     Returns (point estimate, lower, upper). The interval sums per-stratum
     Wilson bounds at confidence 1 - alpha/H (Bonferroni over the H strata
@@ -142,13 +175,13 @@ def main():
                      "binary_disagreements": sum((x["human"] >= 1) != (x["llm"] >= 1)
                                                  for x in s["pairs"])}
     res["per_stratum"] = per
-    g = stratified_total(strata, lambda x: x["human"] != x["llm"])
-    b = stratified_total(strata, lambda x: (x["human"] >= 1) != (x["llm"] >= 1))
-    res["pool_estimate"] = {
-        "pool_size": pool_n,
-        "graded_changes": {"estimate": g[0], "ci95": [g[1], g[2]]},
-        "binary_relevance_flips": {"estimate": b[0], "ci95": [b[1], b[2]]},
-    }
+    res["pool_estimate"] = {"pool_size": pool_n}
+    for name, fl in (("graded_changes", lambda x: x["human"] != x["llm"]),
+                     ("binary_relevance_flips", lambda x: (x["human"] >= 1) != (x["llm"] >= 1))):
+        est, lo, hi = stratified_agresti_coull(strata, fl)
+        _, clo, chi = bonferroni_wilson_bound(strata, fl)
+        res["pool_estimate"][name] = {"estimate": est, "ci95": [lo, hi],
+                                      "conservative_bound": [clo, chi]}
 
     os.makedirs(args.out_dir, exist_ok=True)
     with open(os.path.join(args.out_dir, "agreement.json"), "w", encoding="utf-8", newline="\n") as f:
@@ -181,16 +214,22 @@ def main():
                  f"{s['binary_disagreements']} ({s['binary_disagreements'] / s['sample_size']:.0%}) |")
     pe = res["pool_estimate"]
     n_random = sum(1 for s in per.values() if s["selection"] != "census")
-    L += ["", f"Pool-weighted estimate for all {pool_n} pool pairs: stratified point estimate, "
-          f"and a conservative 95% interval that sums per-stratum Wilson bounds at confidence "
-          f"1 - 0.05/{n_random} (Bonferroni over the {n_random} randomly sampled strata; "
-          "census strata exact). A stratum with no observed disagreement still contributes "
-          "an upper bound.", "",
-          f"- LLM labels that would change (0/1/2): {pe['graded_changes']['estimate']:.0f} "
-          f"(95% interval {pe['graded_changes']['ci95'][0]:.0f}-{pe['graded_changes']['ci95'][1]:.0f})",
-          f"- relevance flips (>= 1 vs 0): {pe['binary_relevance_flips']['estimate']:.0f} "
-          f"(95% interval {pe['binary_relevance_flips']['ci95'][0]:.0f}-"
-          f"{pe['binary_relevance_flips']['ci95'][1]:.0f})", ""]
+    L += ["", f"Pool-weighted estimate for all {pool_n} pool pairs. Point estimate: "
+          "sum over strata of pool size x observed disagreement rate. 95% interval "
+          "(primary): standard stratified-sampling interval with Agresti-Coull "
+          "proportions (k+2)/(n+4) and finite-population correction, normal "
+          "approximation, centred on the adjusted proportions. Conservative bound "
+          f"(secondary): summed Wilson bounds at confidence 1 - 0.05/{n_random} "
+          f"(Bonferroni over the {n_random} randomly sampled strata). Census strata are "
+          "exact in both.", "",
+          "| quantity | point estimate | 95% interval | conservative bound |",
+          "|---|---|---|---|"]
+    for name, label in (("graded_changes", "LLM labels that would change (0/1/2)"),
+                        ("binary_relevance_flips", "relevance flips (>= 1 vs 0)")):
+        q = pe[name]
+        L.append(f"| {label} | {q['estimate']:.0f} | {q['ci95'][0]:.0f}-{q['ci95'][1]:.0f} | "
+                 f"{q['conservative_bound'][0]:.0f}-{q['conservative_bound'][1]:.0f} |")
+    L.append("")
     with open(os.path.join(args.out_dir, "agreement.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(L))
     print("\n".join(L))
