@@ -13,11 +13,15 @@ Reports, on the 100-pair sample:
 - binary kappa, strict (label = 2); quadratic-weighted kappa; confusion matrix
 - disagreement rate per stratum (graded and binary)
 - a pool-weighted (stratified) estimate of how many of the pool's LLM labels
-  would change under human review, with a rough 95% interval:
-    total = sum_h N_h * p_h
-    var   = sum_h N_h^2 * (1 - n_h/N_h) * p_h (1 - p_h) / (n_h - 1)
-  (census strata contribute no variance; a stratum with no observed
-  disagreement also contributes none, so the interval is optimistic there)
+  would change under human review:
+    point estimate  = sum_h N_h * k_h / n_h
+    95% interval    = [sum_h N_h * L_h, sum_h N_h * U_h]
+  where [L_h, U_h] is a Wilson score interval for stratum h at confidence
+  1 - 0.05/H (Bonferroni over the H randomly sampled strata), so by the union
+  bound the summed interval covers the total with probability >= 95%.
+  0 disagreements out of n still gives an upper bound of z^2/(n + z^2).
+  Census strata (n = N) are counted exactly. Wilson ignores the finite-
+  population correction, which only widens the interval (conservative).
 
 Writes eval/results/agreement.json and eval/results/agreement.md.
 """
@@ -27,7 +31,7 @@ import json
 import math
 import os
 import sys
-from collections import defaultdict
+from statistics import NormalDist
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -47,17 +51,40 @@ def parse_args():
     return p.parse_args()
 
 
-def stratified_total(strata, flag):
-    """Estimated number of pool labels with `flag` (a per-pair 0/1 function)."""
-    total, var = 0.0, 0.0
+def wilson(k, n, z):
+    """Wilson score interval for a proportion k/n at normal quantile z."""
+    if n <= 0:
+        raise ValueError("n must be positive")
+    p = k / n
+    zz = z * z / n
+    centre = (p + zz / 2) / (1 + zz)
+    half = z * math.sqrt(p * (1 - p) / n + zz / (4 * n)) / (1 + zz)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def stratified_total(strata, flag, alpha=0.05):
+    """Estimated number of pool labels with `flag` (a per-pair 0/1 function).
+
+    Returns (point estimate, lower, upper). The interval sums per-stratum
+    Wilson bounds at confidence 1 - alpha/H (Bonferroni over the H strata
+    sampled at random), so it covers the total with probability >= 1 - alpha.
+    Census strata (sample = whole stratum) are exact.
+    """
+    sampled = [s for s in strata.values() if len(s["pairs"]) < s["pool_size"]]
+    z = NormalDist().inv_cdf(1 - alpha / (2 * len(sampled))) if sampled else 0.0
+    est = lo = hi = 0.0
     for s in strata.values():
         n, N = len(s["pairs"]), s["pool_size"]
-        p = sum(flag(x) for x in s["pairs"]) / n
-        total += N * p
-        if n > 1 and n < N:
-            var += N * N * (1 - n / N) * p * (1 - p) / (n - 1)
-    half = 1.96 * math.sqrt(var)
-    return total, max(0.0, total - half), total + half
+        k = sum(flag(x) for x in s["pairs"])
+        est += N * k / n
+        if n >= N:
+            lo += k
+            hi += k
+        else:
+            low, up = wilson(k, n, z)
+            lo += N * low
+            hi += N * up
+    return est, lo, hi
 
 
 def fmt(x, d=3):
@@ -153,8 +180,12 @@ def main():
                  f"{s['graded_disagreements']} ({s['graded_disagreements'] / s['sample_size']:.0%}) | "
                  f"{s['binary_disagreements']} ({s['binary_disagreements'] / s['sample_size']:.0%}) |")
     pe = res["pool_estimate"]
-    L += ["", f"Pool-weighted estimate for all {pool_n} pool pairs (stratified; rough 95% interval; "
-          "strata with no observed disagreement add no variance, so the interval is optimistic):", "",
+    n_random = sum(1 for s in per.values() if s["selection"] != "census")
+    L += ["", f"Pool-weighted estimate for all {pool_n} pool pairs: stratified point estimate, "
+          f"and a conservative 95% interval that sums per-stratum Wilson bounds at confidence "
+          f"1 - 0.05/{n_random} (Bonferroni over the {n_random} randomly sampled strata; "
+          "census strata exact). A stratum with no observed disagreement still contributes "
+          "an upper bound.", "",
           f"- LLM labels that would change (0/1/2): {pe['graded_changes']['estimate']:.0f} "
           f"(95% interval {pe['graded_changes']['ci95'][0]:.0f}-{pe['graded_changes']['ci95'][1]:.0f})",
           f"- relevance flips (>= 1 vs 0): {pe['binary_relevance_flips']['estimate']:.0f} "
