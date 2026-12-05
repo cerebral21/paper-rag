@@ -1,5 +1,6 @@
 import json
 import os
+import time
 import numpy as np
 from rank_bm25 import BM25Okapi
 from langchain_core.documents import Document
@@ -102,6 +103,16 @@ def retrieve_bm25(query: str, k: int = config.BM25_K):
     return results
 
 
+def rrf_key(doc):
+    """Dedup key used by RRF: first 200 chars of text + source.
+
+    Known issue (eval/KNOWN_ISSUES.md): distinct short chunks with identical
+    text on different pages share this key and are merged. Kept unchanged so
+    results match the baseline.
+    """
+    return hash(doc.page_content[:200] + str(doc.metadata.get("source", "")))
+
+
 def reciprocal_rank_fusion(result_lists, k_rrf=config.RRF_K):
     """
     Combine multiple ranked lists using Reciprocal Rank Fusion.
@@ -120,7 +131,7 @@ def reciprocal_rank_fusion(result_lists, k_rrf=config.RRF_K):
     for results in result_lists:
         for rank, (doc, _original_score) in enumerate(results, start=1):
             # Use content + source as a unique key to handle duplicates
-            key = hash(doc.page_content[:200] + str(doc.metadata.get("source", "")))
+            key = rrf_key(doc)
 
             if key not in doc_scores:
                 doc_scores[key] = 0.0
@@ -179,25 +190,73 @@ def rerank_with_cross_encoder(query: str, results, top_k: int = 5):
 # MAIN RETRIEVAL FUNCTION — combines everything
 # ============================================================
 
+RETRIEVAL_CONFIGS = ("dense", "bm25", "hybrid_rrf", "full")
+
+
+def retrieve_stages(vector_store, query: str, config_name: str = "full",
+                    max_results: int = config.MAX_RESULTS,
+                    min_score: float = config.MIN_RERANK_SCORE):
+    """
+    Run the stages a retrieval configuration needs and return every stage.
+
+    Configurations (everything else comes from config.py):
+      dense       semantic search only            final = dense list
+      bm25        BM25 only                       final = BM25 list
+      hybrid_rrf  dense + BM25 fused by RRF       final = top RERANK_CANDIDATES fused
+      full        RRF + cross-encoder + cutoff    final = passages scoring
+                  >= min_score, at most max_results (the current system)
+
+    Returns {"stages": {name: [(Document, score), ...]}, "final": [...],
+             "latency_ms": {stage: ms, ..., "total": ms}}.
+    """
+    if config_name not in RETRIEVAL_CONFIGS:
+        raise ValueError(f"unknown config {config_name!r}; choose from {RETRIEVAL_CONFIGS}")
+    stages, latency = {}, {}
+    t_start = time.perf_counter()
+
+    def timed(name, fn):
+        t0 = time.perf_counter()
+        out = fn()
+        latency[name] = (time.perf_counter() - t0) * 1000.0
+        stages[name] = out
+        return out
+
+    if config_name in ("dense", "hybrid_rrf", "full"):
+        semantic_results = timed("dense", lambda: retrieve_semantic(vector_store, query))
+    if config_name in ("bm25", "hybrid_rrf", "full"):
+        bm25_results = timed("bm25", lambda: retrieve_bm25(query))
+
+    if config_name == "dense":
+        final = semantic_results
+    elif config_name == "bm25":
+        final = bm25_results
+    else:
+        fused_results = timed("rrf", lambda: reciprocal_rank_fusion(
+            [semantic_results, bm25_results]))
+        top_candidates = fused_results[:config.RERANK_CANDIDATES]
+        if config_name == "hybrid_rrf":
+            final = top_candidates
+        else:
+            reranked = timed("reranked", lambda: rerank_with_cross_encoder(
+                query, top_candidates, top_k=config.RERANK_CANDIDATES))
+            t0 = time.perf_counter()
+            filtered = [(doc, score) for doc, score in reranked if score >= min_score]
+            final = filtered[:max_results]
+            latency["cutoff"] = (time.perf_counter() - t0) * 1000.0
+
+    latency["total"] = (time.perf_counter() - t_start) * 1000.0
+    return {"stages": stages, "final": final, "latency_ms": latency}
+
+
 def retrieve_hybrid(vector_store, query: str,
                     max_results: int = config.MAX_RESULTS,
                     min_score: float = config.MIN_RERANK_SCORE):
     """
-    Full hybrid retrieval pipeline:
+    Full hybrid retrieval pipeline (the "full" configuration):
     1. Semantic search (top SEMANTIC_K candidates)
     2. BM25 keyword search (top BM25_K candidates)
     3. Reciprocal Rank Fusion to merge both lists
     4. Cross-encoder re-ranking of the top RERANK_CANDIDATES fused results
     5. Keep passages scoring >= min_score, at most max_results
     """
-    semantic_results = retrieve_semantic(vector_store, query)
-    bm25_results = retrieve_bm25(query)
-
-    fused_results = reciprocal_rank_fusion([semantic_results, bm25_results])
-
-    top_candidates = fused_results[:config.RERANK_CANDIDATES]
-    reranked = rerank_with_cross_encoder(query, top_candidates,
-                                         top_k=config.RERANK_CANDIDATES)
-
-    filtered = [(doc, score) for doc, score in reranked if score >= min_score]
-    return filtered[:max_results]
+    return retrieve_stages(vector_store, query, "full", max_results, min_score)["final"]
