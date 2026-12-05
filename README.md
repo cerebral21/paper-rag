@@ -124,6 +124,8 @@ questions.txt        The 25 evaluation questions
 requirements.txt     Python dependencies
 results_25_final/    Outputs of the final configuration (one file per question)
 data/documents/      The PDF corpus
+scripts/
+  check_baseline.py  Retrieval-only regression check against results_25_final/
 src/
   chunking.py        Column-aware loading, chunking, reference filtering
   embeddings.py      ChromaDB vector store
@@ -152,6 +154,29 @@ python ingest.py          # step 1: build the indexes
 python batch_query.py     # step 2a: run the 25-question evaluation (writes to results/)
 python main.py            # step 2b: or ask questions interactively
 ```
+
+### GPU (optional)
+
+`requirements.txt` pins `torch==2.10.0` without a CUDA suffix, so a plain install gets the CPU wheel (this is what CI uses). To use an NVIDIA GPU, replace it with the CUDA build of the same version after installing the requirements:
+
+```bash
+pip install --force-reinstall --no-deps torch==2.10.0 --index-url https://download.pytorch.org/whl/cu128
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
+
+`--force-reinstall` is needed because the CPU wheel already satisfies `==2.10.0`; `--no-deps` leaves every other pinned package untouched. Pick `cu126` or `cu130` instead if your driver calls for it (`nvidia-smi` shows the highest CUDA version the driver supports).
+
+### Baseline check
+
+`results_25_final/` is the reference output. This check re-runs **retrieval only** (no OpenAI call) for all 25 questions and compares passage count, source, page, order and score (4 decimals, exact) against it:
+
+```bash
+python scripts/check_baseline.py --device cpu      # reference check
+python scripts/check_baseline.py --device cuda     # same check on the GPU
+python scripts/check_baseline.py --device cuda --reingest   # also re-embed the corpus on this device (temp index)
+```
+
+It prints a per-question table and exits non-zero on any difference. Exact matches require the pinned versions in `requirements.txt`.
 
 ## Tech stack
 
