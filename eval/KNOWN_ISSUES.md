@@ -1,0 +1,38 @@
+# Known issues
+
+## 1. RRF dedup key merges distinct chunks (open; fix after Phase 2)
+
+`reciprocal_rank_fusion` in `src/retrieval.py` deduplicates passages with
+`rrf_key(doc) = hash(text[:200] + source)`. Distinct chunks from the same paper
+whose first 200 characters are identical share one key. When dense and BM25 both
+return such chunks, RRF adds their reciprocal ranks together and keeps only the
+first one it saw.
+
+In the current chunk store (1419 chunks), 2 groups collide. Both are running
+page headers that the chunker emitted as separate tiny chunks:
+
+| Text | Paper | Pages | chunk_ids |
+|---|---|---|---|
+| `F2LLM-v2 Technical Report` | F2LLM-v2.pdf | 9, 13, 18, 19, 20, 21 | bd70455393b319ff, 8fbd63706e444296, 1a66f88ce55f19bf, 6d8b841e76ef3f51, b2fb936352c6459f, b6bb33ef9cfb8737 |
+| `Published as a conference paper at ICLR 2026` | equilibrium_computation.pdf | 3, 7, 9 | 427d29a5659eb89f, 6c3adfa565c38a39, ccc0a5d3f5f97707 |
+
+Recompute with the snippet in the commit that added this file, or by grouping
+`chunk_store.json` on `content[:200] + source`.
+
+**Effect on the committed runs.** Each run file records every merge in its
+`rrf_merged` field (`survivor` = the chunk_id that RRF kept and that appears in
+the `rrf`, `reranked` and `final` lists; `merged` = the chunk_ids it absorbed).
+In the hybrid_rrf and full runs, merges occur for q13 (one survivor absorbing 5
+other header chunks) and q24 (one absorbing 1). In both cases the survivor's
+cross-encoder score is below the cut-off, so the passages sent to the LLM are
+not affected. The merged survivor's RRF score is inflated, which can affect
+`hybrid_rrf` metrics and which candidates reach the re-ranker.
+
+**Why it is not fixed yet.** Fixing it (key on `chunk_id`) changes the pipeline
+and could change the baseline. It will be done after Phase 2 as a separate,
+measured change: re-run the baseline check and all run files, and report the
+metric differences.
+
+**Related.** The tests in `tests/test_rrf.py` pin down the current behaviour
+(`test_known_issue_same_text_different_page_is_merged`); that test must change
+together with the fix.
