@@ -1,5 +1,5 @@
-# Minimum versions; for an exact lock of a working environment run:
-#   pip freeze > requirements.lock
+# Pinned direct dependencies. requirements.lock is the full, exact environment;
+#   regenerate it with: pip freeze > requirements.lock
 chromadb==1.5.5
 langchain==1.2.13
 langchain-chroma==1.1.0

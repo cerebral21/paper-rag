@@ -146,7 +146,7 @@ cd paper-rag
 python -m venv venv
 source venv/bin/activate            # Windows: venv\Scripts\activate
 
-pip install -r requirements.txt
+pip install -r requirements.txt     # or requirements.lock for the exact environment (see below)
 
 echo "OPENAI_API_KEY=your-key-here" > .env     # never commit this file
 
@@ -154,6 +154,8 @@ python ingest.py          # step 1: build the indexes
 python batch_query.py     # step 2a: run the 25-question evaluation (writes to results/)
 python main.py            # step 2b: or ask questions interactively
 ```
+
+`requirements.txt` pins the direct dependencies. `requirements.lock` is the `pip freeze` of the exact CPU environment (Windows, Python 3.12.7) that reproduced `results_25_final/` with the baseline check below, including every transitive package. It has not been verified on Linux yet; the CI workflow will do that.
 
 ### GPU (optional)
 
@@ -171,12 +173,12 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 `results_25_final/` is the reference output. This check re-runs **retrieval only** (no OpenAI call) for all 25 questions and compares passage count, source, page, order and score (4 decimals, exact) against it:
 
 ```bash
-python scripts/check_baseline.py --device cpu      # reference check
-python scripts/check_baseline.py --device cuda     # same check on the GPU
-python scripts/check_baseline.py --device cuda --reingest   # also re-embed the corpus on this device (temp index)
+python scripts/check_baseline.py --device cpu                         # exact reference check
+python scripts/check_baseline.py --device cuda --score-tol 0.0001     # same check on the GPU
+python scripts/check_baseline.py --device cuda --score-tol 0.0001 --reingest   # also re-embed the corpus on the GPU (temp index)
 ```
 
-It prints a per-question table and exits non-zero on any difference. Exact matches require the pinned versions in `requirements.txt`.
+It prints a per-question table and exits non-zero on any difference. The CPU run is the exact reference. GPU floating point can move a score by one unit in the 4th decimal, so GPU runs allow `--score-tol 0.0001` on scores only; passage count, source, page, order and text must still match exactly. Exact matches require the pinned versions in `requirements.txt`.
 
 ## Tech stack
 

@@ -3,7 +3,7 @@
 Runs the full retrieval pipeline (dense + BM25 -> RRF -> cross-encoder ->
 cutoff) for every question in questions.txt and compares the returned
 passages with results_25_final/: count, source, page, order and score
-(4 decimals, exact string match, no tolerance). The 300-char text prefix
+(4 decimals; exact string match unless --score-tol is given). The 300-char text prefix
 that the baseline files store is checked as an extra identity column.
 
 No LLM is called: src.generation is never imported.
@@ -11,7 +11,8 @@ No LLM is called: src.generation is never imported.
 Usage:
     python scripts/check_baseline.py                  # auto device
     python scripts/check_baseline.py --device cpu     # force CPU
-    python scripts/check_baseline.py --device cuda    # require GPU
+    python scripts/check_baseline.py --device cuda --score-tol 0.0001
+        # GPU: allow one unit in the 4th decimal on scores only
     python scripts/check_baseline.py --device cuda --reingest
         # also re-embed the documents on this device, into a temp dir
 
@@ -43,6 +44,9 @@ def parse_args():
     p.add_argument("--reingest", action="store_true",
                    help="rebuild the Chroma index on this device in a temp dir "
                         "(./.chroma and chunk_store.json are not touched)")
+    p.add_argument("--score-tol", type=float, default=0.0,
+                   help="max |expected - got| for 4-decimal scores (default 0 = exact). "
+                        "Count, source, page, order and text are always exact.")
     p.add_argument("--baseline-dir", default="results_25_final")
     p.add_argument("--json", help="write the full comparison to this path")
     return p.parse_args()
@@ -73,6 +77,17 @@ def parse_section(section):
     return count, passages
 
 
+def parse_checked(section, label):
+    """Parse a section and fail loudly unless parsed passages == header count."""
+    count, passages = parse_section(section)
+    if count is None or len(passages) != count:
+        sys.exit(f"ERROR: parser guard failed for {label}: header says "
+                 f"{count} passages, parsed {len(passages)}")
+    if [p["rank"] for p in passages] != list(range(1, count + 1)):
+        sys.exit(f"ERROR: parser guard failed for {label}: ranks not 1..{count}")
+    return count, passages
+
+
 def format_section(query, results):
     """Same layout as batch_query.format_result, without the answer."""
     lines = [f"Query: {query}", f"Retrieved {len(results)} passages\n"]
@@ -86,8 +101,14 @@ def format_section(query, results):
 
 # --------------------------------------------------------------- comparison
 
-def compare(exp_count, exp, got_count, got):
-    diffs = []
+def scores_match(a, b, tol):
+    if tol == 0:
+        return a == b
+    return abs(float(a) - float(b)) <= tol + 1e-9  # 1e-9 absorbs float repr of 4-dp values
+
+
+def compare(exp_count, exp, got_count, got, tol=0.0):
+    diffs, within = [], []
     checks = {}
     checks["count"] = exp_count == got_count == len(exp) == len(got)
     if not checks["count"]:
@@ -102,7 +123,8 @@ def compare(exp_count, exp, got_count, got):
         return (p["source"], p["page"], p["text"])
 
     checks["order"] = [ident(p) for p in exp] == [ident(p) for p in got]
-    checks["score"] = all(e["score"] == g["score"] for e, g in pairs) and checks["count"]
+    checks["score"] = (all(scores_match(e["score"], g["score"], tol) for e, g in pairs)
+                       and checks["count"])
 
     exp_ranks = {ident(p): p["rank"] for p in exp}
     got_ranks = {ident(p): p["rank"] for p in got}
@@ -114,8 +136,9 @@ def compare(exp_count, exp, got_count, got):
                          f"({e['score']}), got {g['source']} p{g['page']} "
                          f"({g['score']}); expected passage {where}")
         elif e["score"] != g["score"]:
-            diffs.append(f"rank {e['rank']}: score {e['score']} -> {g['score']} "
-                         f"({e['source']} p{e['page']})")
+            msg = (f"rank {e['rank']}: score {e['score']} -> {g['score']} "
+                   f"({e['source']} p{e['page']})")
+            (within if scores_match(e["score"], g["score"], tol) else diffs).append(msg)
     for e in exp[n:]:
         diffs.append(f"rank {e['rank']}: expected {e['source']} p{e['page']} "
                      f"({e['score']}) missing")
@@ -123,7 +146,7 @@ def compare(exp_count, exp, got_count, got):
         was = exp_ranks.get(ident(g))
         diffs.append(f"rank {g['rank']}: extra {g['source']} p{g['page']} "
                      f"({g['score']})" + (f", was rank {was}" if was else ""))
-    return checks, diffs
+    return checks, diffs, within
 
 
 # --------------------------------------------------------------------- main
@@ -151,7 +174,7 @@ def main():
     print(f"torch {torch.__version__} | device: {device}{gpu} | "
           f"reingest: {args.reingest} | baseline: {args.baseline_dir}")
 
-    tmpdir = None
+    tmpdir, stores_to_close = None, []
     if args.reingest:
         from src.chunking import load_documents, chunk_fixed_size, filter_reference_chunks
         docs = load_documents(config.DOCS_DIR)
@@ -167,7 +190,7 @@ def main():
                      "dense would use different corpora. Re-run ingest.py first.")
         tmpdir = tempfile.mkdtemp(prefix="chroma_check_")
         config.CHROMA_DIR = tmpdir
-        create_vector_store(chunks)
+        stores_to_close.append(create_vector_store(chunks))
         print(f"Temporary index: {tmpdir}")
 
     with open(config.QUESTIONS_FILE, encoding="utf-8") as f:
@@ -175,6 +198,7 @@ def main():
                      if ln.strip() and not ln.strip().startswith("#")]
 
     vector_store = load_vector_store()
+    stores_to_close.append(vector_store)
     embed_dev = getattr(getattr(vector_store.embeddings, "_client", None), "device", "?")
     print(f"Models on: embedder={embed_dev}, cross-encoder={_get_cross_encoder().device}")
     rows, all_ok = [], True
@@ -188,16 +212,16 @@ def main():
             sys.exit(f"ERROR: Q{i:02d} question text does not match {matches[0]}")
 
         results = retrieve_hybrid(vector_store, q)
-        exp_count, exp = parse_section(exp_section)
-        got_count, got = parse_section(format_section(q, results))
-        if exp_count is None or len(exp) != exp_count:
-            sys.exit(f"ERROR: could not parse {matches[0]} "
-                     f"(header {exp_count}, parsed {len(exp)})")
-        checks, diffs = compare(exp_count, exp, got_count, got)
+        exp_count, exp = parse_checked(exp_section, f"baseline {matches[0]}")
+        got_count, got = parse_checked(format_section(q, results), f"run Q{i:02d}")
+        if got_count != len(results):
+            sys.exit(f"ERROR: parser guard failed for run Q{i:02d}: pipeline returned "
+                     f"{len(results)} passages, parsed {got_count}")
+        checks, diffs, within = compare(exp_count, exp, got_count, got, args.score_tol)
         ok = all(checks.values())
         all_ok &= ok
         rows.append({"q": i, "exp_n": exp_count, "got_n": got_count,
-                     "checks": checks, "pass": ok, "diffs": diffs})
+                     "checks": checks, "pass": ok, "diffs": diffs, "within_tol": within})
 
     cols = ["source", "page", "order", "score", "text"]
     mark = lambda b: "ok" if b else "DIFF"  # noqa: E731
@@ -213,20 +237,52 @@ def main():
         for r in failed:
             for d in r["diffs"]:
                 print(f"  Q{r['q']:02d} {d}")
+    tol_rows = [r for r in rows if r["within_tol"]]
+    if tol_rows:
+        print(f"\nScore differences within --score-tol {args.score_tol}:")
+        for r in tol_rows:
+            for d in r["within_tol"]:
+                print(f"  Q{r['q']:02d} {d}")
     n_pass = len(rows) - len(failed)
     print(f"\nOVERALL: {n_pass}/{len(rows)} {'PASS' if all_ok else 'FAIL'} "
-          f"(device={device}, reingest={args.reingest})")
+          f"(device={device}, reingest={args.reingest}, score_tol={args.score_tol})")
 
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump({"torch": torch.__version__, "device": device,
-                       "reingest": args.reingest, "passed": n_pass,
+                       "reingest": args.reingest, "score_tol": args.score_tol,
+                       "passed": n_pass,
                        "total": len(rows), "rows": rows}, f, indent=2)
     if tmpdir:
-        import shutil
-        del vector_store
-        shutil.rmtree(tmpdir, ignore_errors=True)  # Chroma may hold files open on Windows
+        remove_temp_index(tmpdir, stores_to_close)
     sys.exit(0 if all_ok else 1)
+
+
+def remove_temp_index(tmpdir, stores):
+    """Close every Chroma client on the temp index, then delete it.
+
+    On Windows an open client keeps the SQLite file locked, so rmtree alone fails.
+    """
+    import gc
+    import shutil
+    import time
+    for vs in stores:
+        client = getattr(vs, "_client", None)
+        if client is not None and hasattr(client, "close"):
+            client.close()
+    stores.clear()
+    gc.collect()
+    for attempt in range(5):
+        try:
+            shutil.rmtree(tmpdir)
+            return
+        except FileNotFoundError:
+            return
+        except OSError as exc:
+            err = exc
+            time.sleep(0.5 * (attempt + 1))
+    print(f"WARNING: could not delete temporary index {tmpdir}: {err}. "
+          f"Delete it by hand.")
 
 
 if __name__ == "__main__":
