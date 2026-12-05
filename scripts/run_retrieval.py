@@ -63,7 +63,9 @@ def git_state():
     def run(*cmd):
         return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True).stdout.strip()
     commit = run("git", "rev-parse", "HEAD")
-    dirty = bool(run("git", "status", "--porcelain", "--untracked-files=no"))
+    # Outputs under eval/runs/ do not count: only code/config changes make a run "dirty".
+    dirty = bool(run("git", "status", "--porcelain", "--untracked-files=no", "--",
+                     ".", ":(exclude)eval/runs"))
     return commit, dirty
 
 
