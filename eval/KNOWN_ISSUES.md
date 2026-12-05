@@ -16,7 +16,7 @@ page headers that the chunker emitted as separate tiny chunks:
 | `F2LLM-v2 Technical Report` | F2LLM-v2.pdf | 9, 13, 18, 19, 20, 21 | bd70455393b319ff, 8fbd63706e444296, 1a66f88ce55f19bf, 6d8b841e76ef3f51, b2fb936352c6459f, b6bb33ef9cfb8737 |
 | `Published as a conference paper at ICLR 2026` | equilibrium_computation.pdf | 3, 7, 9 | 427d29a5659eb89f, 6c3adfa565c38a39, ccc0a5d3f5f97707 |
 
-Recompute with the snippet in the commit that added this file, or by grouping
+Recompute by grouping
 `chunk_store.json` on `content[:200] + source`.
 
 **Effect on the committed runs.** Each run file records every merge in its
