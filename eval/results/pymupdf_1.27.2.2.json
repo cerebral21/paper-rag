@@ -1,0 +1,9 @@
+{
+  "pymupdf": "1.27.2.2",
+  "device": "cpu",
+  "torch": "2.10.0+cu128",
+  "n_chunks": 1419,
+  "n_questions": 25,
+  "n_changed": 0,
+  "changed_questions": []
+}

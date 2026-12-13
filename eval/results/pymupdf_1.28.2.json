@@ -1,0 +1,25 @@
+{
+  "pymupdf": "1.28.2",
+  "device": "cpu",
+  "torch": "2.10.0+cu128",
+  "n_chunks": 1417,
+  "n_questions": 25,
+  "n_changed": 15,
+  "changed_questions": [
+    "q02",
+    "q05",
+    "q07",
+    "q08",
+    "q10",
+    "q11",
+    "q13",
+    "q14",
+    "q17",
+    "q18",
+    "q19",
+    "q20",
+    "q21",
+    "q22",
+    "q24"
+  ]
+}
