@@ -13,11 +13,13 @@ each on nDCG@5 (binary gains, label >= 1) and on returned-set precision where
 both runs have it (only the `full` configuration returns a variable-size set).
 The difference is first run minus second, per question. The 95% interval is a
 percentile bootstrap of the mean difference: questions resampled with
-replacement, 10,000 resamples, fixed seed.
+replacement, 10,000 resamples, fixed seed. The sign-test p-value is the exact
+two-sided binomial test on wins against losses, with ties dropped.
 
 Writes eval/results/comparisons.md.
 """
 import argparse
+import math
 import os
 import random
 import sys
@@ -56,6 +58,15 @@ def percentile(sorted_values, q):
     return sorted_values[lo] + (pos - lo) * (sorted_values[hi] - sorted_values[lo])
 
 
+def sign_test_p(wins, losses):
+    """Exact two-sided binomial test of wins vs losses at p = 0.5 (ties dropped)."""
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(min(wins, losses) + 1))
+    return min(1.0, 2 * tail / 2 ** n)
+
+
 def paired_summary(a, b, resamples=RESAMPLES, seed=SEED):
     """Wins/ties/losses of a over b, mean of a - b and its bootstrap 95% CI."""
     if len(a) != len(b) or not a:
@@ -64,10 +75,12 @@ def paired_summary(a, b, resamples=RESAMPLES, seed=SEED):
     n = len(d)
     rng = random.Random(seed)
     means = sorted(sum(rng.choices(d, k=n)) / n for _ in range(resamples))
+    wins, losses = sum(x > TIE for x in d), sum(x < -TIE for x in d)
     return {"n": n,
-            "wins": sum(x > TIE for x in d),
+            "wins": wins,
             "ties": sum(abs(x) <= TIE for x in d),
-            "losses": sum(x < -TIE for x in d),
+            "losses": losses,
+            "sign_p": sign_test_p(wins, losses),
             "mean_a": sum(a) / n,
             "mean_b": sum(b) / n,
             "mean_diff": sum(d) / n,
@@ -129,13 +142,18 @@ def main():
          f"Difference = first run minus second. Win = the first run scores higher on that "
          f"question. 95% CI: percentile bootstrap over questions, {RESAMPLES:,} resamples, "
          f"seed {SEED}.", "",
-         "| comparison | metric | n | first | second | mean diff | 95% CI | W / T / L |",
-         "|---|---|---|---|---|---|---|---|"]
+         "| comparison | metric | n | first | second | mean diff | 95% CI | W / T / L "
+         "| sign test p |",
+         "|---|---|---|---|---|---|---|---|---|"]
     for first, second, metric, s in results:
         L.append(f"| {first} vs {second} | {metric} | {s['n']} | {s['mean_a']:.3f} | "
                  f"{s['mean_b']:.3f} | {s['mean_diff']:+.3f} | "
                  f"[{s['ci_low']:+.3f}, {s['ci_high']:+.3f}] | "
-                 f"{s['wins']} / {s['ties']} / {s['losses']} |")
+                 f"{s['wins']} / {s['ties']} / {s['losses']} | {s['sign_p']:.3f} |")
+    L += ["", "Sign test: exact two-sided binomial on wins vs losses, ties dropped.", "",
+          "**The bootstrap interval is optimistic when most questions tie:** it resamples "
+          "the few observed non-zero differences, so it can exclude zero while the sign "
+          "test does not. Read the two together."]
     L += ["", "Not defined (returned-set precision exists only for runs of the `full` "
           "configuration):", ""]
     L += [f"- {u}" for u in undefined]

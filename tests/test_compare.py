@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
                                 "scripts"))
 
 from adjudication_stats import adjudication_counts  # noqa: E402
-from compare import paired_summary, percentile  # noqa: E402
+from compare import paired_summary, percentile, sign_test_p  # noqa: E402
 
 
 def test_percentile_interpolates():
@@ -27,6 +27,13 @@ def test_paired_summary_counts_and_mean():
 def test_paired_summary_constant_difference_has_zero_width():
     s = paired_summary([0.75, 0.75], [0.25, 0.25])
     assert (s["ci_low"], s["ci_high"]) == (0.5, 0.5)
+
+
+def test_sign_test_hand_computed():
+    assert sign_test_p(4, 0) == 0.125            # 2 * 1/16
+    assert sign_test_p(10, 1) == 24 / 2048       # 2 * (1 + 11) / 2^11
+    assert sign_test_p(3, 2) == 1.0              # capped at 1
+    assert sign_test_p(0, 0) == 1.0
 
 
 def test_adjudication_counts():
