@@ -4,15 +4,14 @@ A retrieval-augmented generation (RAG) system for answering questions over techn
 
 I built it to study RAG design decisions one at a time (PDF extraction, chunking, retrieval, grounding) and to measure each change on a fixed question set instead of judging by feel.
 
-**Headline results** (25-question evaluation, manually judged):
+**Measured results** (16 answerable questions of a 25-question **development set**):
 
-| Metric | Result |
-|---|---|
-| Retrieval precision, semantic search only | ~55% |
-| Retrieval precision, hybrid retrieval + cross-encoder re-ranking | ~85% |
-| Answers with unsupported claims (final configuration) | 0 of 25 (manually checked against the retrieved passages) |
+| Retrieval | P@1 | MRR@10 | nDCG@5 |
+|---|---|---|---|
+| Dense (MiniLM) only | 0.750 | 0.835 | 0.574 |
+| Current system: hybrid + cross-encoder + cutoff | 0.938 | 0.958 | 0.728 |
 
-Read [Evaluation](#evaluation) for what these numbers do and do not show.
+Method, limits and reproduction commands are under [Evaluation](#evaluation).
 
 ---
 
@@ -53,9 +52,9 @@ A set of regex heuristics removes bibliography and table chunks before embedding
 
 ### Retrieval: three iterations
 
-1. **Semantic search only.** Cosine similarity over MiniLM embeddings. It failed when different papers shared vocabulary but not topic: "graph" in knowledge-graph clustering matched "graph" in SQL query optimization. Precision about 55%.
+1. **Semantic search only.** Cosine similarity over MiniLM embeddings. It failed when different papers shared vocabulary but not topic: "graph" in knowledge-graph clustering matched "graph" in SQL query optimization. Precision about 55% (historical, hand-judged, [not reproducible](#historical-hand-judged-figures-not-reproducible)).
 2. **Add BM25 and Reciprocal Rank Fusion (k=60).** A second, keyword-based ranking helped exact-terminology queries but did not resolve the vocabulary-overlap problem. I did not measure precision for this stage on its own; it was evaluated together with iteration 3.
-3. **Add cross-encoder re-ranking** (`ms-marco-MiniLM-L-6-v2`). Reading the query and passage together separates topical relevance from surface similarity. Together with iteration 2 this raised precision to about 85%. Because the two were measured together, the numbers do not show how much each contributed; the cross-encoder is what fixed the "graph" mismatch above.
+3. **Add cross-encoder re-ranking** (`ms-marco-MiniLM-L-6-v2`). Reading the query and passage together separates topical relevance from surface similarity. Together with iteration 2 this raised precision to about 85% (historical, hand-judged, not reproducible). Because the two were measured together, the numbers do not show how much each contributed; the cross-encoder is what fixed the "graph" mismatch above.
 
 A final cutoff (cross-encoder score of at least -2.0) lets the number of passages vary from 0 to 10 with how well the corpus covers the question, instead of always returning a fixed count. In the final run, 3 of the 25 questions returned no passages and the system abstained; the average was 5.5 passages per query.
 
@@ -67,15 +66,112 @@ The prompt requires citations as `[Passage N]`, tells the model to answer only w
 
 ## Evaluation
 
-### Corpus
+All questions here are a **development set**: the 25 questions were used to tune the system. None of these numbers is a held-out result.
+
+### Corpus and questions
 
 8 research papers (171 pages, committed in `data/documents/`) on learning to rank, multilingual embeddings, LLM refusal behavior, agent memory systems and cross-store query optimization. They are arXiv papers from February and March 2026, which post-date GPT-4o-mini's training data, so a correct answer has to come from retrieval rather than memorization. The corpus deliberately mixes adjacent topics to test retrieval under vocabulary overlap.
 
-### Question set
+25 hand-written questions (`questions.txt`): **16 answerable, 5 partially answerable, 4 not answerable**, assigned by checking the PDFs and recorded in `eval/questions.csv`. (Earlier versions of this README said 15 / 5 / 5.)
 
-25 hand-written questions (`questions.txt`): 15 answerable from the corpus, 5 partially answerable and 5 not answerable.
+### Method
 
-### Retrieval precision
+1. **Pooling.** 10 retrieval runs (dense, BM25, hybrid, full pipeline, and dense and full again with three other embedding models). The top 10 of every run were merged and de-duplicated into 719 (question, passage) pairs. The judge sees the pool shuffled, with no run, rank or score.
+2. **LLM judge.** A Claude subagent in a fresh context labelled every pair from the question and passage text alone: 2 = directly answers or contains a key part of the answer, 1 = related and partly useful, 0 = not relevant. Prompt and labels: [eval/llm_labels/](eval/llm_labels/README.md).
+3. **Blind human validation.** I labelled 100 pairs, stratified by question type and LLM label, without seeing the LLM's labels. On relevant versus not relevant, Cohen's kappa was **0.715**, against a threshold of 0.70 fixed before any human label existed ([agreement.md](eval/results/agreement.md)).
+4. **Adjudication.** I then reviewed all 25 disagreements with the LLM's label and reason visible, so this step was **not blind**. Of 14 relevant-versus-not disagreements, 11 went to the LLM's label and 3 stayed with mine. Of 11 pairs where the LLM said 2 and I said 1, 7 became 2. The final labels differ from the LLM's on relevance for only 3 of the 719 pairs, so the evidence for them is the blind kappa, not the number of corrections ([adjudication.md](eval/results/adjudication.md)).
+5. **Label error.** An estimated **76 of 719** LLM labels would flip between relevant and not relevant under human review (95% CI 27-125). The final labels carry less error than this, because the sampled pairs carry my decision.
+
+The primary metrics count a passage as relevant if its label is 1 or 2.
+
+### Results: answerable questions (n = 16)
+
+| run | what it is | P@1 | MRR@10 | nDCG@5 | returned-set precision | median ms |
+|---|---|---|---|---|---|---|
+| `dense` | MiniLM only | 0.750 | 0.835 | 0.574 | – | 7.7 |
+| `bm25` | BM25 only | 0.688 | 0.766 | 0.623 | – | 2.1 |
+| `hybrid_rrf` | dense + BM25, fused | 0.750 | 0.833 | 0.642 | – | 10.1 |
+| `full` | + cross-encoder + cutoff (**current system**) | 0.938 | 0.958 | 0.728 | 0.730 | 49.6 |
+| `dense__e5-large` | e5-large only | 0.938 | 0.958 | 0.744 | – | 20.4 |
+| `full__e5-large` | current system with e5-large | 0.938 | 0.958 | 0.779 | 0.743 | 62.5 |
+
+Returned-set precision is the precision of the variable-size set that actually reaches the LLM. Latency is retrieval only, on an RTX A2000 laptop GPU. Partial and not-answerable questions, recall, other cut-offs, bge-base and bge-large, and the strict-relevance tables are in [eval/results/metrics.md](eval/results/metrics.md).
+
+### Findings
+
+The paired comparisons below were chosen **after** seeing the metrics, are not corrected for multiple comparisons, and are in [eval/results/comparisons.md](eval/results/comparisons.md).
+
+**Re-ranking helps at the top of the list.** `full` against `hybrid_rrf`: nDCG@5 0.728 vs 0.642 (+0.087, 95% CI +0.022 to +0.155; better on 10 questions, tied on 5, worse on 1; sign test p = 0.012).
+
+**A better embedding model matters much less once the re-ranker is there.**
+
+| e5-large instead of MiniLM | nDCG@5 difference | 95% CI | wins / ties / losses | sign test p |
+|---|---|---|---|---|
+| dense retrieval alone | +0.170 | +0.093 to +0.249 | 11 / 3 / 2 | 0.022 |
+| inside the full pipeline | +0.050 | +0.011 to +0.098 | 4 / 12 / 0 | 0.125 |
+
+Inside the full pipeline the gain comes from 4 of 16 questions, and returned-set precision shows no clear change (+0.013, 95% CI -0.016 to +0.048). The bootstrap interval is optimistic with that many ties. **MiniLM therefore stays the default**; e5-large cost about 13 ms more median retrieval latency in the full pipeline. To try it (after `python ingest.py`):
+
+```bash
+python scripts/ingest_model.py --embed e5-large     # add --device cpu without a GPU
+EMBED_MODEL=e5-large python main.py
+```
+
+**Abstention on not-answerable questions.** For 3 of the 4, no passage passed the cutoff, so no LLM call was made. In the committed answers (`results_25_final/`) all 4 abstain. No answerable or partial question ended in an abstention.
+
+**Reproducibility depends on the PDF library version.** With PyMuPDF 1.28.0 or 1.28.2 instead of the pinned 1.27.2.2, the same code produces 1417 chunks instead of 1419 and **different retrieved results for 15 of the 25 questions**. The pinned version, run the same way as a control, changes none. This is why the dependencies are pinned and a baseline check exists.
+
+### Limits
+
+- **Development set.** The 25 questions were used to tune the system, including the cross-encoder cutoff.
+- **Small.** 16 answerable, 5 partial and 4 not-answerable questions. One answerable question moves P@1 by 0.0625.
+- **Pooled recall.** Recall is relative to relevant passages found in the judged pool, not the whole corpus, and is likely overstated because the LLM judge missed some relevant passages.
+- **Only relevant-versus-not is validated.** The 1-versus-2 distinction is not (strict kappa 0.000), so strict and graded-gain figures are reported separately and should not be quoted.
+- **One human judge**, me, with no second annotator.
+- **Retrieval only.** These metrics say nothing about whether the generated answers are correct.
+
+### Reproducing the numbers
+
+The label and metric scripts read committed files and need no API key.
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+python scripts/label_stats.py          # LLM labels: counts and LLM-vs-LLM agreement
+python scripts/agreement.py            # blind human vs LLM: kappa, label-error estimate
+python scripts/adjudication_stats.py   # adjudication counts
+python scripts/metrics.py              # all metrics, latency and abstention tables
+python scripts/compare.py              # paired comparisons, bootstrap and sign test
+python scripts/check_pymupdf.py --version 1.28.0   # PyMuPDF effect (needs cached models)
+python scripts/check_baseline.py --device cpu      # retrieval matches results_25_final/ (run ingest.py first)
+```
+
+To regenerate the retrieval runs themselves (this overwrites `eval/runs/`, and latencies will differ):
+
+```bash
+python ingest.py
+for m in bge-base bge-large e5-large; do python scripts/ingest_model.py --embed $m; done
+python scripts/run_retrieval.py --config all
+for m in bge-base bge-large e5-large; do
+  for c in dense full; do python scripts/run_retrieval.py --config $c --embed $m; done
+done
+python scripts/build_pool.py
+```
+
+Add `--device cpu` to the `ingest_model.py` and `run_retrieval.py` commands without a GPU.
+
+### Historical: hand-judged figures (not reproducible)
+
+> The figures in this subsection were judged by hand during development, without saved per-passage labels. **They cannot be recomputed from this repo** and are superseded by the results above. They are kept as a record of how the project developed. The question split quoted then (15 / 5 / 5) has since been corrected to 16 / 5 / 4.
+
+Headline figures as first reported (25 questions, manually judged):
+
+| Metric | Result |
+|---|---|
+| Retrieval precision, semantic search only | ~55% |
+| Retrieval precision, hybrid retrieval + cross-encoder re-ranking | ~85% |
+| Answers with unsupported claims (final configuration) | 0 of 25 (manually checked against the retrieved passages) |
+
+#### Retrieval precision
 
 Precision is an informal, manual measure: for each question I read the retrieved results and judged whether they were relevant to it. I did not record per-passage labels or script the calculation, so the figures are approximate (hence "~") and cannot be recomputed from this repo.
 
@@ -87,7 +183,7 @@ Precision is an informal, manual measure: for each question I read the retrieved
 
 The reference filter cleaned the text but did not change precision. BM25 + RRF and the cross-encoder were evaluated together in run 3, so there is no separate number for BM25 + RRF alone. Adding the score cutoff and the 10-passage limit afterwards left the figure at ~85%.
 
-### Final configuration: answer outcomes (25 questions, manually judged)
+#### Final configuration: answer outcomes (25 questions, manually judged)
 
 | Outcome | Count |
 |---|---|
@@ -100,11 +196,11 @@ The reference filter cleaned the text but did not change precision. BM25 + RRF a
 
 Raw outputs for every question are in `results_25_final/`.
 
-### Groundedness check
+#### Groundedness check
 
 I read each of the 25 answers against its retrieved passages and flagged any claim the passages did not support; none were found. This measures **groundedness**, meaning the model stayed within the context it was given. It does not measure **correctness**: an answer can be faithful to the retrieved text and still be wrong if the retrieved text was only partly relevant (precision is about 85%, not 100%).
 
-### What the evaluation does and does not show
+#### What the evaluation does and does not show
 
 - The 25 questions were also used to guide development, so they are a development set, not a held-out test. The numbers show the effect of each change on this corpus, not performance on unseen questions.
 - 25 questions is a sanity check, not statistical evidence. A single question moves a percentage by 4 points.
@@ -124,8 +220,10 @@ questions.txt        The 25 evaluation questions
 requirements.txt     Python dependencies
 results_25_final/    Outputs of the final configuration (one file per question)
 data/documents/      The PDF corpus
-scripts/
-  check_baseline.py  Retrieval-only regression check against results_25_final/
+scripts/             Evaluation: runs, pooling, labelling, metrics, comparisons,
+                     and check_baseline.py (retrieval-only regression check)
+eval/                Run files, pool, labels and results
+tests/               Unit tests (pytest)
 src/
   chunking.py        Column-aware loading, chunking, reference filtering
   embeddings.py      ChromaDB vector store
@@ -134,7 +232,7 @@ src/
   quiet.py           Silences noisy third-party logging
 ```
 
-All model names, candidate counts, the RRF constant, the re-ranking cutoff and chunk sizes live in `config.py`, so an experiment such as swapping the embedding model is a one-line change (re-run `ingest.py` afterwards).
+All model names, candidate counts, the RRF constant, the re-ranking cutoff and chunk sizes live in `config.py`, and the embedding model can be selected with the `EMBED_MODEL` environment variable (see [Findings](#findings)).
 
 ## Setup
 
@@ -187,9 +285,9 @@ PyMuPDF, LangChain text splitters, ChromaDB, `all-MiniLM-L6-v2` embeddings, `ran
 ## Limitations and next steps
 
 - **No held-out question set.** Write a fresh set of questions, fixed before any further tuning, and report results on it separately.
-- **Make precision reproducible.** Save per-question, per-passage relevance judgments for each configuration in a CSV and compute precision from it with a script.
+- **Second annotator.** Relevance was validated by one person.
 - **BM25 tokenization** is plain lowercase whitespace splitting, with no punctuation handling or stemming.
-- **Latency:** cross-encoder re-ranking adds a few seconds per query.
+- **Latency:** the cross-encoder is the slowest retrieval stage (see the table under [Evaluation](#evaluation)); CPU latency has not been measured.
 - **Chunking comparison:** evaluate semantic (paragraph) chunking against fixed-size on the same question set.
 - **Single-turn only:** no conversation history or follow-up handling.
 - **Corpus-dependent:** the system abstains when coverage is absent but cannot point users to external sources.
