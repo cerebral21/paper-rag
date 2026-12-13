@@ -68,3 +68,34 @@ so that the validation result cannot have shaped them.
     1 - 0.05/H (Bonferroni over the H randomly sampled strata), summed.
   - In both, fully sampled (census) strata are counted exactly.
   - `scripts/agreement.py` is not to be changed further unless a bug is found.
+
+## Result, and decisions made after seeing it (post-hoc, 2026-12-13)
+
+**Result under the pre-registered rule.** Binary kappa (label >= 1) on the blind
+sample is 0.715 >= 0.70, so the threshold is met and the result is accepted. Full
+statistics: `eval/results/agreement.md` (`python scripts/agreement.py`).
+
+**The decisions below were made after seeing that result.** They were not part of
+the analysis fixed in advance, and they do not change the threshold, the sample or
+the agreement statistics.
+
+1. **Primary metrics use binary relevance (label >= 1):** precision@k, pooled
+   recall@k, MRR, returned-set precision, and nDCG@k computed with binary gains.
+   These are the human-validated results.
+2. **Strict (label = 2) metrics and graded-gain nDCG are reported in a separate
+   section titled "LLM-graded, not human-validated (strict kappa = 0.000)".** The
+   human never assigned 2 in the blind sample.
+3. **Every metrics table states the label-error estimate:** about 76 of the 719
+   pool pairs would flip between relevant and not relevant (95% interval 27-125).
+   Every metrics table also notes that **recall is likely overstated**: the LLM
+   missed relevant passages in the `answerable|0` stratum (5 of 28 sampled), and a
+   relevant passage labelled 0 is missing from the recall denominator. The
+   estimate describes the LLM labels over the whole pool; sampled pairs take the
+   owner's decision in `final_label`.
+
+**The 1-vs-2 split is not human-validated.** In the blind pass the owner applied
+"2 = complete answer", which is stricter than the rubric's "directly answers the
+question, or contains a key part of the answer". In adjudication, the 11 pairs
+with LLM = 2 and human = 1 are re-decided under the rubric as written.
+Adjudication is not blind (it shows the LLM label and reason), and the agreement
+statistics stay those of the blind pass.

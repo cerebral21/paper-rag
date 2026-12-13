@@ -47,3 +47,16 @@ All metrics use `eval/questions.csv`. The README's split must be corrected when
 the Evaluation section is rewritten. q22 has a false premise (GBDT is in
 unified_LTR, not hybrid LTR); q02, q09 and q19 are borderline (see the `note`
 column).
+
+## 3. 512-character chunks often end mid-sentence (open; candidate follow-ups)
+
+Chunks are cut at 512 characters (50 overlap), so a chunk often stops partway
+through a sentence. The passage that is retrieved, judged and sent to the LLM can
+then be missing the rest of the statement.
+
+Candidate follow-ups, neither started:
+
+| Follow-up | What changes | Cost to the evaluation |
+|---|---|---|
+| Small-to-big context expansion | Retrieve and re-rank the same chunks, but give the LLM the surrounding text at generation time | Retrieval and relevance labels are unchanged. Answers would change and need their own check. |
+| Chunk-size ablation | Chunk size, so the chunk store and chunk_ids | Needs a new round of labelling. |

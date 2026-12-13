@@ -1,0 +1,110 @@
+{
+  "n": 100,
+  "raw_agreement": 0.75,
+  "binary_raw_agreement_lenient": 0.86,
+  "binary_kappa_lenient": 0.7148676171079429,
+  "binary_kappa_strict": 0.0,
+  "quadratic_weighted_kappa": 0.6579091406677613,
+  "confusion_matrix_human_rows_llm_cols": [
+    [
+      50,
+      9,
+      0
+    ],
+    [
+      5,
+      25,
+      11
+    ],
+    [
+      0,
+      0,
+      0
+    ]
+  ],
+  "threshold": 0.7,
+  "threshold_met": true,
+  "per_stratum": {
+    "answerable|0": {
+      "pool_size": 277,
+      "sample_size": 28,
+      "selection": "random",
+      "graded_disagreements": 5,
+      "binary_disagreements": 5
+    },
+    "answerable|1": {
+      "pool_size": 105,
+      "sample_size": 26,
+      "selection": "random",
+      "graded_disagreements": 3,
+      "binary_disagreements": 3
+    },
+    "answerable|2": {
+      "pool_size": 39,
+      "sample_size": 9,
+      "selection": "random",
+      "graded_disagreements": 9,
+      "binary_disagreements": 0
+    },
+    "not_answerable|0": {
+      "pool_size": 141,
+      "sample_size": 14,
+      "selection": "random",
+      "graded_disagreements": 0,
+      "binary_disagreements": 0
+    },
+    "not_answerable|1": {
+      "pool_size": 3,
+      "sample_size": 3,
+      "selection": "census",
+      "graded_disagreements": 3,
+      "binary_disagreements": 3
+    },
+    "partial|0": {
+      "pool_size": 126,
+      "sample_size": 13,
+      "selection": "random",
+      "graded_disagreements": 0,
+      "binary_disagreements": 0
+    },
+    "partial|1": {
+      "pool_size": 19,
+      "sample_size": 5,
+      "selection": "random",
+      "graded_disagreements": 3,
+      "binary_disagreements": 3
+    },
+    "partial|2": {
+      "pool_size": 9,
+      "sample_size": 2,
+      "selection": "random",
+      "graded_disagreements": 2,
+      "binary_disagreements": 0
+    }
+  },
+  "pool_estimate": {
+    "pool_size": 719,
+    "graded_changes": {
+      "estimate": 123.97967032967033,
+      "ci95": [
+        75.27908626832186,
+        172.6802543910188
+      ],
+      "conservative_bound": [
+        48.86402108116013,
+        319.67727990295947
+      ]
+    },
+    "binary_relevance_flips": {
+      "estimate": 75.97967032967033,
+      "ci95": [
+        27.279086268321862,
+        124.68025439101879
+      ],
+      "conservative_bound": [
+        25.29756334847895,
+        296.1108221702783
+      ]
+    }
+  }
+}
