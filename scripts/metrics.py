@@ -5,6 +5,7 @@
 Inputs
     eval/runs/*.jsonl     run files from scripts/run_retrieval.py
     eval/labels.csv       graded labels; only `final_label` is used
+    eval/results/agreement.json   label-error estimate (scripts/agreement.py)
     eval/questions.csv    question_id, question, type
                           (type: answerable | partial | not_answerable)
     results_25_final/     committed answers of the current system, for
@@ -14,10 +15,14 @@ Outputs
     eval/results/metrics.csv   long format, one row per run x type x metric
     eval/results/metrics.md    tables by question type
 
-Definitions are in src/metrics.py. Every binary metric is reported at two
-relevance thresholds: lenient (label >= 1, primary) and strict (label == 2).
-Recall is pooled recall. Recall, MRR and nDCG are not reported for
-not-answerable questions.
+Definitions are in src/metrics.py. Primary metrics use binary relevance
+(label >= 1), including nDCG with binary gains; these are human-validated.
+Strict (label == 2) metrics and graded-gain nDCG go in a separate section
+marked as not human-validated. Recall is pooled recall. Recall, MRR and nDCG
+are not reported for not-answerable questions.
+
+final_label must be filled for every pair in the labels file (run
+scripts/finalize_labels.py) or for none (format-only tables).
 """
 import argparse
 import csv
@@ -31,9 +36,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from src.metrics import (LENIENT, STRICT, is_abstention, judged_at_k,  # noqa: E402
-                         mean_defined, mrr_at_k, ndcg_at_k, precision_at_k,
-                         recall_at_k, returned_set_precision)
+from src.metrics import (LENIENT, STRICT, binary_ndcg_at_k, is_abstention,  # noqa: E402
+                         judged_at_k, mean_defined, mrr_at_k, ndcg_at_k,
+                         precision_at_k, recall_at_k, returned_set_precision)
 
 KS = (1, 3, 5, 10)
 TYPES = ("answerable", "partial", "not_answerable")
@@ -47,6 +52,7 @@ def parse_args():
     p.add_argument("--runs", nargs="*", help="run files (default: eval/runs/*.jsonl)")
     p.add_argument("--labels", default="eval/labels.csv")
     p.add_argument("--questions", default="eval/questions.csv")
+    p.add_argument("--agreement", default="eval/results/agreement.json")
     p.add_argument("--baseline-dir", default="results_25_final")
     p.add_argument("--out-dir", default="eval/results")
     return p.parse_args()
@@ -71,12 +77,14 @@ def load_questions(path):
 def load_labels(path):
     """{question_id: {chunk_id: final_label}} for rows with a final_label."""
     labels, sources, seen = {}, {}, set()
+    n_rows = 0
     with open(path, encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             key = (r["question_id"], r["chunk_id"])
             if key in seen:
                 sys.exit(f"ERROR: duplicate label for {key} in {path}")
             seen.add(key)
+            n_rows += 1
             fl = (r.get("final_label") or "").strip()
             if fl == "":
                 continue
@@ -85,7 +93,21 @@ def load_labels(path):
             labels.setdefault(r["question_id"], {})[r["chunk_id"]] = int(fl)
             src = (r.get("label_source") or "unknown").strip() or "unknown"
             sources[src] = sources.get(src, 0) + 1
+    n_final = sum(sources.values())
+    if 0 < n_final < n_rows:
+        sys.exit(f"ERROR: {path}: only {n_final} of {n_rows} pairs have a final_label. "
+                 f"Finish adjudication, then run scripts/finalize_labels.py.")
     return labels, sources
+
+
+def load_agreement(path):
+    if not os.path.exists(path):
+        sys.exit(f"ERROR: {path} not found. Run scripts/agreement.py first.")
+    with open(path, encoding="utf-8") as f:
+        a = json.load(f)
+    if not a["threshold_met"]:
+        sys.exit("ERROR: agreement threshold not met; LLM labels must not be used")
+    return a
 
 
 def load_run(path, questions):
@@ -124,6 +146,7 @@ def per_question(line, labels):
     lab = labels.get(line["question_id"], {})
     m = {"n_final": line["n_final"], "latency_total": line["latency_ms"]["total"]}
     for k in KS:
+        m[("ndcg", "lenient", k)] = binary_ndcg_at_k(ranked, lab, k)
         m[("ndcg", "graded", k)] = ndcg_at_k(ranked, lab, k)
         m[("judged", "-", k)] = judged_at_k(ranked, lab, k)
         for tname, t in THRESHOLDS.items():
@@ -139,6 +162,15 @@ def per_question(line, labels):
 
 
 EXCLUDED_FOR_NA = ("recall_pooled", "mrr", "ndcg")
+
+
+def validation_of(metric, relevance):
+    """Which metrics.csv rows rest on the human-validated binary labels."""
+    if relevance == "lenient":
+        return "human_validated"
+    if relevance in ("strict", "graded"):
+        return "llm_graded"
+    return ""   # does not depend on relevance labels
 
 
 def aggregate(run_name, lines, labels, questions):
@@ -190,14 +222,63 @@ def lookup(rows, run, qtype, metric, rel, k):
     return None
 
 
-def write_markdown(path, rows, runs, judged, sources, n_labels, answers, questions):
+SHORT = {"precision": "P", "recall_pooled": "R", "mrr": "MRR",
+         "ndcg": "nDCG", "returned_set_precision": "RSP"}
+
+
+def label_notes(agreement):
+    """The two caveats printed above every label-based table."""
+    flips = agreement["pool_estimate"]["binary_relevance_flips"]
+    size = agreement["pool_estimate"]["pool_size"]
+    stratum = agreement["per_stratum"]["answerable|0"]
+    low, high = flips["ci95"]
+    return [
+        f"> **Label error:** an estimated ~{flips['estimate']:.0f} of {size} LLM labels would "
+        f"flip between relevant and not relevant under human review (95% CI "
+        f"{low:.0f}-{high:.0f}). The sampled pairs carry the owner's decision, so the final "
+        f"labels carry less error than this.",
+        f"> **Recall is likely overstated:** the LLM missed relevant passages in the "
+        f"`answerable|0` stratum ({stratum['binary_disagreements']} of "
+        f"{stratum['sample_size']} sampled), and a passage labelled 0 is missing from the "
+        f"recall denominator.",
+    ]
+
+
+def metric_columns(qtype, rel, ndcg_rel):
+    cols = [("precision", rel, k) for k in KS]
+    if qtype != "not_answerable":
+        cols += [("recall_pooled", rel, k) for k in KS] + [("mrr", rel, 10)]
+        cols += [("ndcg", ndcg_rel, k) for k in KS]
+    return cols + [("returned_set_precision", rel, "-")]
+
+
+def metric_table(rows, runs, qtype, cols, notes, extra=False):
+    head = [f"{SHORT[m]}@{k}" if k != "-" else SHORT[m] for m, _, k in cols]
+    tail = ["judged@10", "median ms"] if extra else []
+    out = []
+    for note in notes:
+        out += [note, ">"]
+    out[-1] = ""
+    out.append("| run | " + " | ".join(head + tail) + " |")
+    out.append("|---|" + "---|" * (len(head) + len(tail)))
+    for run in runs:
+        vals = [fmt(lookup(rows, run, qtype, m, rel, k)) for m, rel, k in cols]
+        if extra:
+            vals += [fmt(lookup(rows, run, qtype, "judged", "-", 10)),
+                     fmt(lookup(rows, run, qtype, "median_latency_total_ms", "-", "-"), 1)]
+        out.append(f"| {run} | " + " | ".join(vals) + " |")
+    return out
+
+
+def write_markdown(path, rows, runs, judged, sources, n_labels, answers, questions,
+                   agreement):
     L = []
     L.append("# Retrieval metrics (development set)")
     L.append("")
     L.append("Generated by `python scripts/metrics.py` from `eval/runs/*.jsonl`, "
-             "`eval/labels.csv` (`final_label` only) and `eval/questions.csv`. "
-             "The 25 questions were used during development, so these are "
-             "**development-set** numbers, not a held-out test.")
+             "`eval/labels.csv` (`final_label` only), `eval/questions.csv` and "
+             "`eval/results/agreement.json`. The 25 questions were used during "
+             "development, so these are **development-set** numbers, not a held-out test.")
     L.append("")
     L.append(f"Labels used: {n_labels} judged pairs "
              f"({', '.join(f'{k}: {v}' for k, v in sorted(sources.items())) or 'none'}).")
@@ -217,39 +298,43 @@ def write_markdown(path, rows, runs, judged, sources, n_labels, answers, questio
     L.append("")
     L.append("Recall is **pooled recall**: relative to all relevant passages found "
              "in the judged pool, not to every relevant passage in the corpus. "
-             "Lenient = label >= 1 (primary); strict = label = 2. nDCG uses gain "
-             "2^label - 1 with the ideal ranking built from the whole judged pool. "
              "RSP = precision of the returned set (the passages that reach the LLM; "
              "`full` only). Precision@k divides by k.")
-    for qtype in TYPES:
-        qn = sum(1 for q in questions.values() if q["type"] == qtype)
-        L.append("")
-        L.append(f"## {qtype.replace('_', ' ').capitalize()} questions (n = {qn})")
-        for tname in ("lenient", "strict"):
-            cols = [("precision", tname, k) for k in KS]
-            if qtype != "not_answerable":
-                cols += [("recall_pooled", tname, k) for k in KS] + [("mrr", tname, 10)]
-                if tname == "lenient":
-                    cols += [("ndcg", "graded", k) for k in KS]
-            cols += [("returned_set_precision", tname, "-")]
-            short = {"precision": "P", "recall_pooled": "R", "mrr": "MRR",
-                     "ndcg": "nDCG", "returned_set_precision": "RSP"}
-            head = [f"{short[m]}@{k}" if k != "-" else short[m] for m, _, k in cols]
-            L.append("")
-            L.append(f"**{tname.capitalize()}**" + (" (primary)" if tname == "lenient" else ""))
-            L.append("")
-            extra = ["judged@10", "median ms"] if tname == "lenient" else []
-            L.append("| run | " + " | ".join(head + extra) + " |")
-            L.append("|---|" + "---|" * (len(head) + len(extra)))
-            for run in runs:
-                vals = [fmt(lookup(rows, run, qtype, m, rel, k)) for m, rel, k in cols]
-                if tname == "lenient":
-                    vals += [fmt(lookup(rows, run, qtype, "judged", "-", 10)),
-                             fmt(lookup(rows, run, qtype, "median_latency_total_ms",
-                                        "-", "-"), 1)]
-                L.append(f"| {run} | " + " | ".join(vals) + " |")
+    notes = label_notes(agreement)
+    counts = {t: sum(1 for q in questions.values() if q["type"] == t) for t in TYPES}
+
     L.append("")
-    L.append("## Abstention and passages sent to the LLM")
+    L.append("# Primary metrics (human-validated)")
+    L.append("")
+    L.append(f"Binary relevance (label >= 1), including nDCG with binary gains. Blind "
+             f"human-vs-LLM Cohen's kappa = {agreement['binary_kappa_lenient']:.3f} on "
+             f"{agreement['n']} pairs (threshold {agreement['threshold']:.2f}).")
+    for qtype in TYPES:
+        L.append("")
+        L.append(f"## {qtype.replace('_', ' ').capitalize()} questions (n = {counts[qtype]})")
+        L.append("")
+        L += metric_table(rows, runs, qtype, metric_columns(qtype, "lenient", "lenient"),
+                          notes, extra=True)
+
+    L.append("")
+    L.append(f"# LLM-graded, not human-validated (strict kappa = "
+             f"{agreement['binary_kappa_strict']:.3f})")
+    L.append("")
+    L.append("Strict relevance (label = 2) and nDCG with graded gain 2^label - 1. The "
+             "1-vs-2 split was not validated (see `eval/llm_labels/README.md`), so do "
+             "not quote these as validated results. The ideal ranking for nDCG is built "
+             "from the whole judged pool.")
+    for qtype in TYPES:
+        L.append("")
+        L.append(f"## {qtype.replace('_', ' ').capitalize()} questions (n = {counts[qtype]}), "
+                 f"LLM-graded")
+        L.append("")
+        L += metric_table(rows, runs, qtype, metric_columns(qtype, "strict", "graded"), notes)
+    L.append("")
+    L.append("# Abstention and passages sent to the LLM")
+    L.append("")
+    L.append("No relevance labels are used in this section, so label error does not "
+             "affect it.")
     L.append("")
     L.append("Retrieval-level abstention = zero passages survive the cut-off, so no "
              "LLM call is made (`full` only; other configurations always return a "
@@ -286,6 +371,7 @@ def main():
     os.chdir(ROOT)
     questions = load_questions(args.questions)
     labels, sources = load_labels(args.labels)
+    agreement = load_agreement(args.agreement)
     n_labels = sum(len(v) for v in labels.values())
     paths = args.runs or glob.glob("eval/runs/*.jsonl")
     if not paths:
@@ -316,7 +402,15 @@ def main():
     os.makedirs(args.out_dir, exist_ok=True)
     csv_path = os.path.join(args.out_dir, "metrics.csv")
     fields = ["run", "config", "embedding_model", "device", "question_type", "metric",
-              "relevance", "k", "value", "n_defined", "n_questions"]
+              "relevance", "k", "value", "n_defined", "n_questions", "validation"]
+    for r in all_rows:
+        r["validation"] = validation_of(r["metric"], r["relevance"])
+    flips = agreement["pool_estimate"]["binary_relevance_flips"]
+    error_rows = [{"run": "labels", "question_type": "all", "metric": metric,
+                   "relevance": "lenient", "k": "-", "value": float(value)}
+                  for metric, value in (("llm_label_flips_estimate", flips["estimate"]),
+                                        ("llm_label_flips_ci95_low", flips["ci95"][0]),
+                                        ("llm_label_flips_ci95_high", flips["ci95"][1]))]
     judged_rows = [{"run": r, "config": "", "embedding_model": "", "device": "",
                     "question_type": "all", "metric": "judged_pooled", "relevance": "-",
                     "k": 10, "value": judged[r], "n_defined": "", "n_questions": len(questions)}
@@ -332,12 +426,13 @@ def main():
     with open(csv_path, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
         w.writeheader()
-        for r in all_rows + judged_rows + ans_rows:
+        for r in all_rows + judged_rows + ans_rows + error_rows:
             w.writerow({k: ("" if r.get(k) is None else
                             (f"{r[k]:.6f}" if isinstance(r[k], float) else r[k]))
                         for k in fields})
     md_path = os.path.join(args.out_dir, "metrics.md")
-    write_markdown(md_path, all_rows, runs, judged, sources, n_labels, answers, questions)
+    write_markdown(md_path, all_rows, runs, judged, sources, n_labels, answers, questions,
+                   agreement)
 
     print(f"labels used: {n_labels} | runs: {', '.join(runs)}")
     for r in runs:

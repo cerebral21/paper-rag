@@ -12,6 +12,8 @@ Conventions (agreed at Checkpoint 0/1):
 - recall is POOLED recall: relative to all relevant passages in the judged pool.
 - nDCG gain is 2**grade - 1; the ideal DCG is built from ALL judged grades
   for the question, not only the ones this run retrieved.
+- binary_ndcg_at_k (primary) first maps each grade to 1 (>= threshold) or 0;
+  ndcg_at_k uses the grades as they are.
 - Functions return None where a metric is undefined (no relevant passage in
   the pool, or an empty list where a ratio over the list is needed).
 """
@@ -67,6 +69,12 @@ def ndcg_at_k(ranked, labels, k):
     if ideal == 0:
         return None
     return dcg_at_k([_grade(labels, c) for c in ranked], k) / ideal
+
+
+def binary_ndcg_at_k(ranked, labels, k, threshold=LENIENT):
+    """nDCG@k with gain 1 for relevant (grade >= threshold) and 0 otherwise.
+    None if the pool has no relevant passage."""
+    return ndcg_at_k(ranked, {c: int(g >= threshold) for c, g in labels.items()}, k)
 
 
 def judged_at_k(ranked, labels, k):

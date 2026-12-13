@@ -74,6 +74,9 @@ so that the validation result cannot have shaped them.
 **Result under the pre-registered rule.** Binary kappa (label >= 1) on the blind
 sample is 0.715 >= 0.70, so the threshold is met and the result is accepted. Full
 statistics: `eval/results/agreement.md` (`python scripts/agreement.py`).
+After adjudication, `python scripts/finalize_labels.py` fills `final_label` and
+`label_source` for all pool pairs, and only then is `python scripts/metrics.py`
+run.
 
 **The decisions below were made after seeing that result.** They were not part of
 the analysis fixed in advance, and they do not change the threshold, the sample or
