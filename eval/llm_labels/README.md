@@ -1,7 +1,8 @@
 # LLM relevance labels (drafts)
 
-These are **LLM labels, not final labels**. `final_label` in `eval/labels.csv`
-stays empty until the human validation step (CLAUDE.md Phase 2, steps 6–7).
+`pass1.jsonl` holds **LLM labels, not final labels**. `final_label` in
+`eval/labels.csv` was filled only after the human validation step (CLAUDE.md
+Phase 2, steps 6–7); see the result below.
 
 | file | what |
 |---|---|
@@ -102,3 +103,26 @@ question, or contains a key part of the answer". In adjudication, the 11 pairs
 with LLM = 2 and human = 1 are re-decided under the rubric as written.
 Adjudication is not blind (it shows the LLM label and reason), and the agreement
 statistics stay those of the blind pass.
+
+## Adjudication result
+
+All disagreements between the blind labels and the LLM labels were adjudicated.
+**Adjudication was not blind** (it showed the LLM label and reason), and it mostly
+moved toward the LLM. Counts: `eval/results/adjudication.md`
+(`python scripts/adjudication_stats.py`).
+
+- Of the 14 relevant-vs-not disagreements, **11 were resolved toward the LLM
+  label and 3 toward the blind label**.
+- Of the 11 pairs with LLM = 2 and human = 1, **7 were changed to 2** and 4 kept
+  at 1.
+- As a result, `final_label` differs from the LLM label on relevant-vs-not for
+  only 3 of the 719 pool pairs. The primary binary metrics are therefore very
+  close to what the LLM labels alone would give. "Human-validated" refers to the
+  blind agreement (kappa 0.715), which adjudication does not change.
+
+## Reporting change (2026-12-14)
+
+Decision 3 above asked for the label-error note on every metrics table. It now
+appears once at the top of `eval/results/metrics.md`, and the recall-overstatement
+note appears only on the answerable tables (the only ones drawn from that
+stratum's question type).

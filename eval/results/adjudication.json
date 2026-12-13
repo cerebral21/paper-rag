@@ -1,0 +1,12 @@
+{
+  "sample_size": 100,
+  "graded_disagreements": 25,
+  "binary_disagreements": 14,
+  "binary_resolved_toward_llm": 11,
+  "binary_resolved_toward_blind": 3,
+  "llm2_human1_pairs": 11,
+  "llm2_human1_changed_to_2": 7,
+  "llm2_human1_kept_1": 4,
+  "pool_size": 719,
+  "pool_final_relevance_differs_from_llm": 3
+}
