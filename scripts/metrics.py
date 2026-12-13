@@ -227,12 +227,12 @@ SHORT = {"precision": "P", "recall_pooled": "R", "mrr": "MRR",
 
 
 def label_notes(agreement):
-    """The two caveats printed above every label-based table."""
+    """(label-error note, printed once; recall note, printed on answerable tables)."""
     flips = agreement["pool_estimate"]["binary_relevance_flips"]
     size = agreement["pool_estimate"]["pool_size"]
     stratum = agreement["per_stratum"]["answerable|0"]
     low, high = flips["ci95"]
-    return [
+    return (
         f"> **Label error:** an estimated ~{flips['estimate']:.0f} of {size} LLM labels would "
         f"flip between relevant and not relevant under human review (95% CI "
         f"{low:.0f}-{high:.0f}). The sampled pairs carry the owner's decision, so the final "
@@ -241,7 +241,7 @@ def label_notes(agreement):
         f"`answerable|0` stratum ({stratum['binary_disagreements']} of "
         f"{stratum['sample_size']} sampled), and a passage labelled 0 is missing from the "
         f"recall denominator.",
-    ]
+    )
 
 
 def metric_columns(qtype, rel, ndcg_rel):
@@ -252,13 +252,10 @@ def metric_columns(qtype, rel, ndcg_rel):
     return cols + [("returned_set_precision", rel, "-")]
 
 
-def metric_table(rows, runs, qtype, cols, notes, extra=False):
+def metric_table(rows, runs, qtype, cols, note=None, extra=False):
     head = [f"{SHORT[m]}@{k}" if k != "-" else SHORT[m] for m, _, k in cols]
     tail = ["judged@10", "median ms"] if extra else []
-    out = []
-    for note in notes:
-        out += [note, ">"]
-    out[-1] = ""
+    out = [note, ""] if note else []
     out.append("| run | " + " | ".join(head + tail) + " |")
     out.append("|---|" + "---|" * (len(head) + len(tail)))
     for run in runs:
@@ -300,7 +297,9 @@ def write_markdown(path, rows, runs, judged, sources, n_labels, answers, questio
              "in the judged pool, not to every relevant passage in the corpus. "
              "RSP = precision of the returned set (the passages that reach the LLM; "
              "`full` only). Precision@k divides by k.")
-    notes = label_notes(agreement)
+    error_note, recall_note = label_notes(agreement)
+    L.append("")
+    L.append(error_note)
     counts = {t: sum(1 for q in questions.values() if q["type"] == t) for t in TYPES}
 
     L.append("")
@@ -314,7 +313,7 @@ def write_markdown(path, rows, runs, judged, sources, n_labels, answers, questio
         L.append(f"## {qtype.replace('_', ' ').capitalize()} questions (n = {counts[qtype]})")
         L.append("")
         L += metric_table(rows, runs, qtype, metric_columns(qtype, "lenient", "lenient"),
-                          notes, extra=True)
+                          recall_note if qtype == "answerable" else None, extra=True)
 
     L.append("")
     L.append(f"# LLM-graded, not human-validated (strict kappa = "
@@ -329,7 +328,8 @@ def write_markdown(path, rows, runs, judged, sources, n_labels, answers, questio
         L.append(f"## {qtype.replace('_', ' ').capitalize()} questions (n = {counts[qtype]}), "
                  f"LLM-graded")
         L.append("")
-        L += metric_table(rows, runs, qtype, metric_columns(qtype, "strict", "graded"), notes)
+        L += metric_table(rows, runs, qtype, metric_columns(qtype, "strict", "graded"),
+                          recall_note if qtype == "answerable" else None)
     L.append("")
     L.append("# Abstention and passages sent to the LLM")
     L.append("")

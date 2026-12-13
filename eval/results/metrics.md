@@ -6,14 +6,14 @@ Labels used: 719 judged pairs (human: 100, llm: 619).
 
 Recall is **pooled recall**: relative to all relevant passages found in the judged pool, not to every relevant passage in the corpus. RSP = precision of the returned set (the passages that reach the LLM; `full` only). Precision@k divides by k.
 
+> **Label error:** an estimated ~76 of 719 LLM labels would flip between relevant and not relevant under human review (95% CI 27-125). The sampled pairs carry the owner's decision, so the final labels carry less error than this.
+
 # Primary metrics (human-validated)
 
 Binary relevance (label >= 1), including nDCG with binary gains. Blind human-vs-LLM Cohen's kappa = 0.715 on 100 pairs (threshold 0.70).
 
 ## Answerable questions (n = 16)
 
-> **Label error:** an estimated ~76 of 719 LLM labels would flip between relevant and not relevant under human review (95% CI 27-125). The sampled pairs carry the owner's decision, so the final labels carry less error than this.
->
 > **Recall is likely overstated:** the LLM missed relevant passages in the `answerable|0` stratum (5 of 28 sampled), and a passage labelled 0 is missing from the recall denominator.
 
 | run | P@1 | P@3 | P@5 | P@10 | R@1 | R@3 | R@5 | R@10 | MRR@10 | nDCG@1 | nDCG@3 | nDCG@5 | nDCG@10 | RSP | judged@10 | median ms |
@@ -31,10 +31,6 @@ Binary relevance (label >= 1), including nDCG with binary gains. Blind human-vs-
 
 ## Partial questions (n = 5)
 
-> **Label error:** an estimated ~76 of 719 LLM labels would flip between relevant and not relevant under human review (95% CI 27-125). The sampled pairs carry the owner's decision, so the final labels carry less error than this.
->
-> **Recall is likely overstated:** the LLM missed relevant passages in the `answerable|0` stratum (5 of 28 sampled), and a passage labelled 0 is missing from the recall denominator.
-
 | run | P@1 | P@3 | P@5 | P@10 | R@1 | R@3 | R@5 | R@10 | MRR@10 | nDCG@1 | nDCG@3 | nDCG@5 | nDCG@10 | RSP | judged@10 | median ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | dense | 0.600 | 0.467 | 0.320 | 0.200 | 0.275 | 0.440 | 0.465 | 0.530 | 0.767 | 0.600 | 0.600 | 0.537 | 0.542 | – | 1.000 | 8.9 |
@@ -49,10 +45,6 @@ Binary relevance (label >= 1), including nDCG with binary gains. Blind human-vs-
 | full__e5-large | 0.800 | 0.667 | 0.520 | 0.340 | 0.140 | 0.355 | 0.605 | 0.735 | 0.840 | 0.800 | 0.706 | 0.665 | 0.661 | 0.535 | 1.000 | 67.2 |
 
 ## Not answerable questions (n = 4)
-
-> **Label error:** an estimated ~76 of 719 LLM labels would flip between relevant and not relevant under human review (95% CI 27-125). The sampled pairs carry the owner's decision, so the final labels carry less error than this.
->
-> **Recall is likely overstated:** the LLM missed relevant passages in the `answerable|0` stratum (5 of 28 sampled), and a passage labelled 0 is missing from the recall denominator.
 
 | run | P@1 | P@3 | P@5 | P@10 | RSP | judged@10 | median ms |
 |---|---|---|---|---|---|---|---|
@@ -73,8 +65,6 @@ Strict relevance (label = 2) and nDCG with graded gain 2^label - 1. The 1-vs-2 s
 
 ## Answerable questions (n = 16), LLM-graded
 
-> **Label error:** an estimated ~76 of 719 LLM labels would flip between relevant and not relevant under human review (95% CI 27-125). The sampled pairs carry the owner's decision, so the final labels carry less error than this.
->
 > **Recall is likely overstated:** the LLM missed relevant passages in the `answerable|0` stratum (5 of 28 sampled), and a passage labelled 0 is missing from the recall denominator.
 
 | run | P@1 | P@3 | P@5 | P@10 | R@1 | R@3 | R@5 | R@10 | MRR@10 | nDCG@1 | nDCG@3 | nDCG@5 | nDCG@10 | RSP |
@@ -92,10 +82,6 @@ Strict relevance (label = 2) and nDCG with graded gain 2^label - 1. The 1-vs-2 s
 
 ## Partial questions (n = 5), LLM-graded
 
-> **Label error:** an estimated ~76 of 719 LLM labels would flip between relevant and not relevant under human review (95% CI 27-125). The sampled pairs carry the owner's decision, so the final labels carry less error than this.
->
-> **Recall is likely overstated:** the LLM missed relevant passages in the `answerable|0` stratum (5 of 28 sampled), and a passage labelled 0 is missing from the recall denominator.
-
 | run | P@1 | P@3 | P@5 | P@10 | R@1 | R@3 | R@5 | R@10 | MRR@10 | nDCG@1 | nDCG@3 | nDCG@5 | nDCG@10 | RSP |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | dense | 0.200 | 0.267 | 0.160 | 0.100 | 0.125 | 0.500 | 0.500 | 0.625 | 0.490 | 0.467 | 0.553 | 0.529 | 0.546 | – |
@@ -110,10 +96,6 @@ Strict relevance (label = 2) and nDCG with graded gain 2^label - 1. The 1-vs-2 s
 | full__e5-large | 0.600 | 0.400 | 0.240 | 0.140 | 0.375 | 0.750 | 0.750 | 0.875 | 0.875 | 0.667 | 0.632 | 0.664 | 0.676 | 0.247 |
 
 ## Not answerable questions (n = 4), LLM-graded
-
-> **Label error:** an estimated ~76 of 719 LLM labels would flip between relevant and not relevant under human review (95% CI 27-125). The sampled pairs carry the owner's decision, so the final labels carry less error than this.
->
-> **Recall is likely overstated:** the LLM missed relevant passages in the `answerable|0` stratum (5 of 28 sampled), and a passage labelled 0 is missing from the recall denominator.
 
 | run | P@1 | P@3 | P@5 | P@10 | RSP |
 |---|---|---|---|---|---|
