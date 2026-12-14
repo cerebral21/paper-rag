@@ -1,0 +1,13 @@
+item_id,llm_states_missing,llm_reason
+i006,yes,It says how GBDT is used for re-ranking is not provided.
+i008,yes,It says the documents do not elaborate on the differences beyond clustering methodology.
+i009,no,"It only notes that disadvantages are not discussed, which the question did not ask."
+i016,yes,It says a direct comparison with documented sources is missing.
+i017,yes,It says the definition of MRL and its detailed application are not provided.
+i020,yes,It states there is not enough information in the documents to answer the question.
+i024,yes,It says specific advantages over documented sources are not provided.
+i034,yes,It says how MRL supports multiple dimensions is not covered.
+i035,yes,It says normal knowledge graphs are not described for comparison.
+i037,yes,It says a definition of MRL is not provided.
+i050,yes,It says details of GBDT integration for re-ranking are not provided.
+i054,yes,It says how GBDT is used for re-ranking is not provided.

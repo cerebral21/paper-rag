@@ -200,6 +200,17 @@ variant.
 - **Also reported:** raw agreement (overall and by variant) and the 3 x 3
   confusion matrix.
 
+## Judge runs (2026-12-14, before any human label)
+
+Two Claude Sonnet 5.5 subagents, each in a fresh context, one to extract claims
+(57 distinct answers) and one to label them (280 units, 12 yes/no items). Their
+transcripts show file access only inside their own temporary folders. As in
+Phase 4, the harness may have loaded the project brief into their context.
+
 ## Changes after registration
 
-None yet.
+- **2026-12-14, labelling prompt.** The prompt as sent had one sentence that
+  `judge_prompts.md` does not: "Read the passages and claims and decide each
+  label yourself; do not label by keyword-matching scripts." Folder paths were
+  also written out in full in both prompts. No answer had been labelled by
+  anyone when it was added, and nothing else changed.
