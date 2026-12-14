@@ -169,8 +169,12 @@ def main():
          "whether an answer is correct or complete.", "", *agree]
     ok = passes(a["kappa_supported"])
     if not ok:
-        L += ["", f"**Threshold not met** (kappa {fmt(a['kappa_supported'])} < {THRESHOLD:.2f}). "
-              "No metric is computed from the LLM labels."]
+        L += ["", f"**Change after registration 1: gate failed (kappa "
+              f"{fmt(a['kappa_supported'])} < {THRESHOLD:.2f}); comparison closed as "
+              "inconclusive; current prompt (V0) stays default.**", "",
+              "No variant metric is computed from the LLM labels. The generated answers "
+              "(`results_phase5/`), the extracted claims and both sets of labels are kept as "
+              "data."]
     else:
         _, sections = results_sections(
             summaries, outcomes, by_variant, labels, unit_source,

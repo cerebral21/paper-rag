@@ -12,6 +12,7 @@ import posixpath
 from dataclasses import dataclass
 
 from src.llm import GuardedLLM
+from src.metrics import is_abstention
 
 ABSTAIN_TEXT = ("I don't have enough information in the provided documents "
                 "to answer this question. No relevant passages were found.")
@@ -141,13 +142,29 @@ class Generation:
     cost_usd: float        # actual cost of this request (0.0 if cached or abstained)
 
 
-def generate(query: str, retrieved_docs, llm: GuardedLLM, source="unknown") -> Generation:
+PROMPT_VARIANTS = ("v0", "v1", "v2")
+
+
+def generate(query: str, retrieved_docs, llm: GuardedLLM, source="unknown",
+             prompt_variant="v0") -> Generation:
     """Answer from retrieved passages, or abstain without an LLM call if there are none.
 
     Raises src.llm.SpendCapExceeded / MissingAPIKey before sending anything
     when a paid call is not allowed.
+
+    prompt_variant: "v0" (default, the current prompt), "v1" (strict citations)
+    or "v2" (v1, then a second call that checks the answer against the passages).
+    v1 and v2 are kept for further work: no improvement over v0 has been shown
+    (eval/grounding/).
     """
+    if prompt_variant not in PROMPT_VARIANTS:
+        raise ValueError(f"prompt_variant must be one of {PROMPT_VARIANTS}")
     if not retrieved_docs:
         return Generation(ABSTAIN_TEXT, True, False, False, 0.0)
-    res = llm.complete(build_prompt(query, retrieved_docs), source=source)
-    return Generation(res.text, False, not res.cached, res.cached, res.cost_usd)
+    build = build_prompt if prompt_variant == "v0" else build_strict_prompt
+    calls = [llm.complete(build(query, retrieved_docs), source=source)]
+    if prompt_variant == "v2" and not is_abstention(calls[0].text):
+        verify = build_verify_prompt(query, retrieved_docs, calls[0].text.strip())
+        calls.append(llm.complete(verify, source=source))
+    return Generation(calls[-1].text, False, any(not c.cached for c in calls),
+                      all(c.cached for c in calls), sum(c.cost_usd for c in calls))

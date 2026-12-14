@@ -207,10 +207,17 @@ Two Claude Sonnet 5.5 subagents, each in a fresh context, one to extract claims
 transcripts show file access only inside their own temporary folders. As in
 Phase 4, the harness may have loaded the project brief into their context.
 
+**Departure from the registered labelling prompt.** The prompt as sent had one
+sentence that `judge_prompts.md` does not: "Read the passages and claims and decide each
+label yourself; do not label by keyword-matching scripts." Folder paths were
+also written out in full in both prompts. No answer had been labelled by
+anyone when it was added, and nothing else changed.
+
 ## Changes after registration
 
-- **2026-12-14, labelling prompt.** The prompt as sent had one sentence that
-  `judge_prompts.md` does not: "Read the passages and claims and decide each
-  label yourself; do not label by keyword-matching scripts." Folder paths were
-  also written out in full in both prompts. No answer had been labelled by
-  anyone when it was added, and nothing else changed.
+**Change after registration 1 (2026-12-14): gate failed (kappa 0.507 < 0.70);
+comparison closed as inconclusive; current prompt (V0) stays default.** Decided
+by the owner after seeing the agreement statistics in [results.md](results.md)
+and a description of the disagreements. No variant metric was computed. The
+guardrails, decision rule and paired analysis above were not applied. The
+generated answers, claims and labels are kept as data.

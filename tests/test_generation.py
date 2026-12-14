@@ -5,7 +5,8 @@ from types import SimpleNamespace
 import pytest
 from langchain_core.documents import Document
 
-from src.generation import ABSTAIN_TEXT, ROOT, build_prompt, generate
+from src.generation import (ABSTAIN_TEXT, ROOT, build_prompt, build_strict_prompt,
+                            build_verify_prompt, generate)
 from src.llm import GuardedLLM, cache_key
 
 
@@ -15,12 +16,13 @@ class ExplodingClient:
 
 
 class FakeClient:
-    def __init__(self):
+    def __init__(self, answer="It is X [Passage 1]."):
+        self.answer = answer
         self.prompts = []
 
     def invoke(self, prompt):
         self.prompts.append(prompt)
-        return SimpleNamespace(content="It is X [Passage 1].",
+        return SimpleNamespace(content=self.answer,
                                usage_metadata={"input_tokens": 500, "output_tokens": 20})
 
 
@@ -80,3 +82,28 @@ def test_prompt_and_cache_key_do_not_depend_on_path_style(source):
     assert build_prompt("Q?", [(other, 1.0)]) == expected
     assert cache_key(build_prompt("Q?", [(other, 1.0)])) == cache_key(expected)
     assert "(Source: data/documents/a.pdf, Page: 0)" in expected
+
+
+@pytest.mark.parametrize("variant, n_calls", [("v0", 1), ("v1", 1), ("v2", 2)])
+def test_prompt_variant_selects_the_calls(tmp_path, monkeypatch, variant, n_calls):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    client = FakeClient()
+    docs = [(doc("alpha"), 1.0)]
+    gen = generate("Q?", docs, guard(tmp_path, client), prompt_variant=variant)
+    first = build_prompt("Q?", docs) if variant == "v0" else build_strict_prompt("Q?", docs)
+    assert len(client.prompts) == n_calls and client.prompts[0] == first
+    if variant == "v2":
+        assert client.prompts[1] == build_verify_prompt("Q?", docs, "It is X [Passage 1].")
+    assert gen.llm_called and not gen.cached and gen.cost_usd > 0
+
+
+def test_v2_does_not_verify_an_abstention(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    client = FakeClient(ABSTAIN_TEXT)
+    gen = generate("Q?", [(doc("alpha"), 1.0)], guard(tmp_path, client), prompt_variant="v2")
+    assert len(client.prompts) == 1 and gen.answer == ABSTAIN_TEXT
+
+
+def test_unknown_prompt_variant_is_refused(tmp_path):
+    with pytest.raises(ValueError):
+        generate("Q?", [], guard(tmp_path, ExplodingClient()), prompt_variant="v3")

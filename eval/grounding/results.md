@@ -22,4 +22,6 @@ Confusion matrix (rows = owner, columns = LLM):
 
 Same three-way label, by variant (a unit two variants share counts in both): V0 9 of 11, V1 12 of 17, V2 12 of 17.
 
-**Threshold not met** (kappa 0.507 < 0.70). No metric is computed from the LLM labels.
+**Change after registration 1: gate failed (kappa 0.507 < 0.70); comparison closed as inconclusive; current prompt (V0) stays default.**
+
+No variant metric is computed from the LLM labels. The generated answers (`results_phase5/`), the extracted claims and both sets of labels are kept as data.
