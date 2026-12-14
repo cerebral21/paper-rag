@@ -85,6 +85,7 @@ jobs:
           layers="$(docker history --human=false --format '{{.Size}}' paper-rag:ci | awk '{s+=$1} END {print s}')"
           echo "::notice title=Image size::unpacked layers: ${layers} bytes; docker image inspect: ${bytes} bytes; docker images: ${listed}"
       - name: Smoke test (/health, /retrieve)
+        shell: bash   # pipefail: a failed test must fail the step despite the tee
         run: |
           .github/annotate.sh "Docker smoke test" .github/docker_smoke.sh paper-rag:ci | tee smoke.log
           summary="$(grep -E '^(HEALTHCHECK|torch|/health|/retrieve|/query)' smoke.log)"
