@@ -39,6 +39,8 @@ Raw outputs for every question are in `results_25_final/`.
 
 I read each of the 25 answers against its retrieved passages and flagged any claim the passages did not support; none were found. This measures **groundedness**, meaning the model stayed within the context it was given. It does not measure **correctness**: an answer can be faithful to the retrieved text and still be wrong if the retrieved text was only partly relevant (precision is about 85%, not 100%).
 
+> **Later measurement (Phase 4): this claim was wrong.** The same answers were split into claims and checked against their retrieved passages ([eval/answers/results.md](answers/results.md)): 115 of 138 claims are supported by a retrieved passage, so 23 are not, and the "0 unsupported claims" figure above does not hold. 4 of 21 answers are fully grounded, meaning every claim is supported by the passage it cites (under the amended citation rule; 2 of 21 under the registered one).
+
 ## What the evaluation does and does not show
 
 - The 25 questions were also used to guide development, so they are a development set, not a held-out test. The numbers show the effect of each change on this corpus, not performance on unseen questions.
