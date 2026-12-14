@@ -107,3 +107,15 @@ within a type; claims of one answer are not independent.
   yes/no items, and an estimate of how many LLM labels would flip between
   supported and not supported (the stratified estimator of
   `scripts/agreement.py`). With 40 claims, kappa is very uncertain.
+
+## Judge run (2026-12-14, before any human label)
+
+One Claude Sonnet 5.5 subagent in a fresh context, with the prompt in
+`judge_prompt.md`. Its transcript shows file reads, writes and shell commands
+only inside its temporary folder. The harness may have loaded the project brief
+(`CLAUDE.md`) into its context, which the prompt told it not to use. The Phase 2
+relevance judge was Claude Opus 5.5.
+
+The sample has 30 claims from answerable questions (14 questions) and 10 from
+partial questions (all 5). **Do not open `claim_labels.csv` or
+`partial_coverage.csv` before the blind pass is finished.**

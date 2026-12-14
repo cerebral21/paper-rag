@@ -3,7 +3,7 @@
     python scripts/review_claims.py
 
 Shows each of the 40 sampled claims with its question and the retrieved
-passages (cited ones first). It does not show the LLM's label or reason. Then
+passages (cited ones last, next to the claim). It does not show the LLM's label or reason. Then
 asks the yes/no item for each partial question. Do not open
 eval/answers/claim_labels.csv or partial_coverage.csv before finishing: both
 hold the LLM's labels.
@@ -63,7 +63,7 @@ def show_claim(args, i, n, claim, question, passages, previous):
     print(RUBRIC)
     print("=" * 88)
     cited = claim["citations"]
-    for p in sorted(passages, key=lambda p: (p["n"] not in cited, p["n"]), reverse=True):
+    for p in sorted(passages, key=lambda p: (p["n"] in cited, p["n"])):
         mark = "CITED" if p["n"] in cited else "other"
         print(f"--- [Passage {p['n']}] ({mark}) {p['source']}, page {p['page']}")
         print(p["text"])
