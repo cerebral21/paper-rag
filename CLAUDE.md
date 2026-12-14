@@ -14,8 +14,10 @@
 - **Step C (RRF dedup key): done, merged to main.** Keyed on `chunk_id`; no `full` result or metric changed (KNOWN_ISSUES #1, `eval/rrf_fix/before_after.md`). The judged pool predates the fix, so don't rebuild it over the committed files.
 - **Phase 4 (answer-level evaluation of `results_25_final/`): done.** Gate met (kappa 0.886, supported vs not). Results in `eval/answers/results.md`, README subsection written; amendment 1 (paragraph-level citations, both rules reported) is in `eval/answers/README.md`. No regeneration, no OpenAI calls.
 - **Cadence (from 2026-12-14):** no PRs for routine work; merge locally with `--no-ff` and push to `main`. All hard rules still apply.
-- **Phase 5 (grounding: V0 current prompt, V1 strict, V2 strict + verification; `eval/grounding/`): stopped at the validation gate.** Owner vs LLM judge, binary kappa 0.507 on 30 claims (threshold 0.70; `python scripts/grounding_metrics.py`). No metric, no decision, default prompt unchanged. The owner decides what is next; don't compute metrics from the LLM labels. OpenAI spend on this phase: $0.0145 (ledger `.llm_cache/phase5/`), answers in `results_phase5/`.
-- **Next phase (not started):** a public demo on Hugging Face Spaces, either retrieval-only or with a spend cap.
+- **Phase 5 (grounding: V0 current prompt, V1 strict, V2 strict + verification; `eval/grounding/`): closed as inconclusive.** Owner vs LLM judge, binary kappa 0.507 on 30 claims (threshold 0.70; `python scripts/grounding_metrics.py`). No variant metric, V0 stays the default, V1/V2 selectable through `generate(..., prompt_variant=...)`. Don't compute metrics from the Phase 5 LLM labels.
+- **Project complete as of 2026-12-14** (tag `v1.0`). Final commits: `46674c6` (Phase 5 pre-registration), `810402c` (V0/V1/V2 answers), `2175fd3` (blind sample), `bd22070` (gate result), `2b1bc7a` (closing changes; `v1.0` is the status commit after it).
+- **OpenAI spend to date: $0.0145,** all in Phase 5 (V0 + V2 rows of `results_phase5/costs.csv`; V2 includes V1's calls).
+- **Future work, not planned:** public demo on Hugging Face Spaces, summary routing, human-labelled grounding comparison (README).
 
 ## Context
 
