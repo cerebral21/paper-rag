@@ -90,12 +90,12 @@ The primary metrics count a passage as relevant if its label is 1 or 2.
 |---|---|---|---|---|---|---|
 | `dense` | MiniLM only | 0.750 | 0.835 | 0.574 | – | 7.7 |
 | `bm25` | BM25 only | 0.688 | 0.766 | 0.623 | – | 2.1 |
-| `hybrid_rrf` | dense + BM25, fused | 0.750 | 0.833 | 0.642 | – | 10.1 |
-| `full` | + cross-encoder + cutoff (**current system**) | 0.938 | 0.958 | 0.728 | 0.730 | 49.6 |
+| `hybrid_rrf` | dense + BM25, fused | 0.750 | 0.833 | 0.642 | – | 13.5 |
+| `full` | + cross-encoder + cutoff (**current system**) | 0.938 | 0.958 | 0.728 | 0.730 | 46.8 |
 | `dense__e5-large` | e5-large only | 0.938 | 0.958 | 0.744 | – | 20.4 |
 | `full__e5-large` | current system with e5-large | 0.938 | 0.958 | 0.779 | 0.743 | 62.5 |
 
-Returned-set precision is the precision of the variable-size set that actually reaches the LLM. Latency is retrieval only, on an RTX A2000 laptop GPU. Partial and not-answerable questions, recall, other cut-offs, bge-base and bge-large, and the strict-relevance tables are in [eval/results/metrics.md](eval/results/metrics.md).
+Returned-set precision is the precision of the variable-size set that actually reaches the LLM. Latency is retrieval only, on an RTX A2000 laptop GPU; `hybrid_rrf` and `full` were timed in a later session than the other rows, so compare latencies loosely. Partial and not-answerable questions, recall, other cut-offs, bge-base and bge-large, and the strict-relevance tables are in [eval/results/metrics.md](eval/results/metrics.md).
 
 ### Findings
 
@@ -110,12 +110,14 @@ The paired comparisons below were chosen **after** seeing the metrics, are not c
 | dense retrieval alone | +0.170 | +0.093 to +0.249 | 11 / 3 / 2 | 0.022 |
 | inside the full pipeline | +0.050 | +0.011 to +0.098 | 4 / 12 / 0 | 0.125 |
 
-Inside the full pipeline the gain comes from 4 of 16 questions, and returned-set precision shows no clear change (+0.013, 95% CI -0.016 to +0.048). The bootstrap interval is optimistic with that many ties. **MiniLM therefore stays the default**; e5-large cost about 13 ms more median retrieval latency in the full pipeline. To try it (after `python ingest.py`):
+Inside the full pipeline the gain comes from 4 of 16 questions, and returned-set precision shows no clear change (+0.013, 95% CI -0.016 to +0.048). The bootstrap interval is optimistic with that many ties. **MiniLM therefore stays the default**; e5-large also had the higher median retrieval latency in the full pipeline (62.5 against 46.8 ms, timed in different sessions). To try it (after `python ingest.py`):
 
 ```bash
 python scripts/ingest_model.py --embed e5-large     # add --device cpu without a GPU
 EMBED_MODEL=e5-large python main.py
 ```
+
+**Fixing the RRF dedup key did not change the current system.** RRF used to merge distinct chunks with identical text (running page headers); after keying on the chunk ID, no `full` result or metric moved, and `hybrid_rrf` improved only on partial questions (nDCG@5 0.617 to 0.673, n = 5; [before and after](eval/rrf_fix/before_after.md)).
 
 **Abstention on not-answerable questions.** For 3 of the 4, no passage passed the cutoff, so no LLM call was made. In the committed answers (`results_25_final/`) all 4 abstain. No answerable or partial question ended in an abstention.
 
@@ -155,7 +157,7 @@ python scripts/run_retrieval.py --config all
 for m in bge-base bge-large e5-large; do
   for c in dense full; do python scripts/run_retrieval.py --config $c --embed $m; done
 done
-python scripts/build_pool.py
+python scripts/build_pool.py      # overwrites the judged pool; see eval/KNOWN_ISSUES.md issue 1
 ```
 
 Add `--device cpu` to the `ingest_model.py` and `run_retrieval.py` commands without a GPU.
@@ -330,7 +332,7 @@ The image holds no key and does not set `MAX_SPEND_USD`, so the cap is 0 unless 
 
 ## Continuous integration
 
-On every push to `phase-3` and every pull request to `main`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, with no OpenAI key and no paid calls:
+On every push and pull request to `main`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, with no OpenAI key and no paid calls:
 
 - `ruff check .` and `pytest`;
 - the **baseline check** on CPU (`python scripts/check_baseline.py --device cpu --score-tol 0.0001`): passage count, membership, order, source, page and text must match `results_25_final/` exactly, scores to within 0.0001;

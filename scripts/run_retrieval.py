@@ -15,7 +15,8 @@ One JSON line per question in questions.txt:
     final:       [{chunk_id, score}, ...]            the configuration's output
                                                      (for "full": the set sent to the LLM)
     rrf_merged:  [{survivor, merged: [chunk_id, ...]}]  chunks collapsed by the RRF
-                                                     dedup key (eval/KNOWN_ISSUES.md)
+                                                     dedup key; empty since it is
+                                                     chunk_id (KNOWN_ISSUES #1)
     latency_ms:  {stage: ms, ..., total: ms}
     run:         device, torch, models, config snapshot, chunk store hash, git commit
 
