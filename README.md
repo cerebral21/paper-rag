@@ -258,7 +258,7 @@ python batch_query.py --confirm --cap 0.05   # answer all questions, spending at
 python main.py                               # step 2b: interactive; add --confirm --cap <USD> for paid answers
 ```
 
-`requirements.txt` pins the direct dependencies. `requirements.lock` is the `pip freeze` of the exact CPU environment (Windows, Python 3.12.7) that reproduced `results_25_final/` with the baseline check below, including every transitive package. It has not been verified on Linux yet; the CI workflow will do that.
+`requirements.txt` pins the direct dependencies. `requirements.lock` is the `pip freeze` of the exact CPU environment (Windows, Python 3.12.7) that reproduced `results_25_final/` with the baseline check below, including every transitive package. On the Linux CI runner (Ubuntu 24.04, Python 3.12.7) the same packages give the same chunk count and the same passages in the same order; `python scripts/check_baseline.py --device cpu` there matches exactly on 22 of 25 questions, and in the other three, four scores differ by 0.0001 ([CI run](https://github.com/cerebral21/paper-rag/actions/runs/49256664641)).
 
 ### GPU (optional)
 
@@ -281,7 +281,7 @@ python scripts/check_baseline.py --device cuda --score-tol 0.0001     # same che
 python scripts/check_baseline.py --device cuda --score-tol 0.0001 --reingest   # also re-embed the corpus on the GPU (temp index)
 ```
 
-It prints a per-question table and exits non-zero on any difference. The CPU run is the exact reference. GPU floating point can move a score by one unit in the 4th decimal, so GPU runs allow `--score-tol 0.0001` on scores only; passage count, source, page, order and text must still match exactly. Exact matches require the pinned versions in `requirements.txt`.
+It prints a per-question table and exits non-zero on any difference. The CPU run on Windows is the exact reference (for Linux see [Setup](#setup)). GPU floating point can move a score by one unit in the 4th decimal, so GPU runs allow `--score-tol 0.0001` on scores only; passage count, source, page, order and text must still match exactly. Exact matches require the pinned versions in `requirements.txt`.
 
 ## API
 

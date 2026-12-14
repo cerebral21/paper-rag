@@ -8,7 +8,7 @@
   - `.venv_check/Scripts/python.exe`: the clean CPU environment. **`requirements.lock` is its `pip freeze`**, runtime packages only (ruff, pytest, iniconfig and pluggy are excluded). Regenerate the lock from `.venv_check`, never from `rag_env`, which differs in about 116 transitive packages (all direct pins match).
   - GPU for official runs; CPU (`.venv_check`) is the exact baseline reference; GPU baseline checks use `--score-tol 0.0001`.
 - **Step A (README fixes): done** (038f53d). Rupee cost claim removed; filter claim replaced with the output of `scripts/filter_stats.py` (186 of 1605 removed, 11.6%, 1419 kept).
-- **Step B: Phase 3 (serving), in progress on branch `phase-3`** (pushed; the owner merges via PR).
+- **Step B: Phase 3 (serving), complete on branch `phase-3`** (pushed; the owner merges via PR).
   - **Checkpoint B1 (API working with tests): done and approved.** Commits:
     - `7f89415`: deps, `fastapi==0.131.0` and `uvicorn==0.55.0`, `ruff==0.17.7` in dev, `ruff.toml` with rules E4/E7/E9/F. Import sorting is off because `src.quiet` must be imported first.
     - `e1a8f80`: spend guard.
@@ -23,10 +23,11 @@
     - The cap is checked under a lock before sending. Scope `ledger` (API: `MAX_SPEND_USD`, a lifetime cap that survives restarts; **unset = 0**, so only cached answers and abstentions are served) or `session` (CLI: `--cap`, with `--confirm` required).
     - API errors: 402 at the cap, 503 without `OPENAI_API_KEY`. The API never reads `.env`; only the CLI scripts call `load_dotenv`.
     - The prompt in `src/generation.py:build_prompt` is byte-identical to the one that produced `results_25_final/`. With zero passages, no LLM call is made.
-  - **Open, in order:**
-    1. Dockerfile: CPU torch, models downloaded at build time, no secrets, `.dockerignore`, documented `docker build`/`docker run`. Docker isn't installed on the laptop, so build and test the image in CI only.
-    2. GitHub Actions: ruff, pytest, the Docker build, and the eval regression check. The check uses retrieval only, on CPU, for the `full` config. It fails if any validated metric on answerable or partial questions drops by > 0.005, if any top-10 passage is unlabelled, or if more passages reach the LLM on not-answerable questions. Cache HF models; no OpenAI calls. If Linux extracts different text than Windows, report it and do not loosen the check. `tests/test_reference_filter.py::test_filter_counts_on_committed_corpus` (1605/186/1419) will show that first.
-    3. Checkpoint when CI is green.
+  - **Checkpoint B2 (Docker and CI green): reached, awaiting the owner.** `Dockerfile`, `.dockerignore`, `.github/`, `scripts/check_regression.py`. First green run: https://github.com/cerebral21/paper-rag/actions/runs/49256664641.
+    - Image (CPU, MiniLM only): 2,133,584,860 bytes unpacked, as printed by the "Image size" step of that run.
+    - Linux vs Windows: 1419 chunks, regression check passed with no passage differences. `check_baseline.py --device cpu` is 22/25 there (four scores off by 0.0001; same passages and order). Source paths use `/` on Linux, so the LLM prompt and its cache key differ from Windows.
+    - `gh` isn't installed and job logs need sign-in, so CI reports results as annotations (public REST API: `/check-runs/<job id>/annotations`).
+    - The `pull_request` trigger has not run yet; it first will when the PR to `main` is opened.
   - Decisions: default embedding MiniLM; e5-large via `EMBED_MODEL`.
 - **Step C (after CI is green):** fix KNOWN_ISSUES #1 (RRF merge key) as a separate, measured change. Re-run the affected runs and compare metrics before and after. Label any new unlabelled top-10 passages with the same isolated-subagent setup and rubric, and report them separately (count and labels). Never change existing labels. `tests/test_rrf.py::test_known_issue_same_text_different_page_is_merged` must change with the fix.
 - **Next phase (not started):** a public demo on Hugging Face Spaces, either retrieval-only or with a spend cap.
