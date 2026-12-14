@@ -155,6 +155,18 @@ def split_total(total, sizes):
     return alloc
 
 
+def at_least_one(total, sizes):
+    """split_total, but every non-empty part gets at least 1 if `total` allows."""
+    alloc = split_total(total, sizes)
+    for k in sorted(alloc, key=str):
+        if alloc[k] == 0 and sizes[k] > 0:
+            donor = max(sorted(alloc, key=str), key=lambda j: alloc[j])
+            if alloc[donor] > 1:
+                alloc[donor] -= 1
+                alloc[k] = 1
+    return alloc
+
+
 def allocate(stratum_sizes, targets=SAMPLE_TARGETS, total=SAMPLE_SIZE):
     """{(type, label): n}. Each label gets its target or all it has; places left
     over go to the other labels in proportion to what they still hold. Within a
@@ -166,7 +178,7 @@ def allocate(stratum_sizes, targets=SAMPLE_TARGETS, total=SAMPLE_SIZE):
     alloc = {}
     for lab in LABELS:
         sizes = {key: v for key, v in stratum_sizes.items() if key[1] == lab}
-        alloc.update(split_total(per_label[lab] + spare[lab], sizes))
+        alloc.update(at_least_one(per_label[lab] + spare[lab], sizes))
     return alloc
 
 

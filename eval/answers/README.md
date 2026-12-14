@@ -79,12 +79,16 @@ within a type; claims of one answer are not independent.
 ## Validation
 
 - **LLM judge:** one isolated subagent in a fresh context labels every claim and
-  the yes/no items. It sees the question, the passages, the claim text and the
-  claim's citation numbers only. Its prompt is in `judge_prompt.md`.
+  the yes/no items. For claims it sees the question, the passages, the claim
+  text and the claim's citation numbers only. For the yes/no items it sees the
+  question and the answer text, which the owner also sees. Its prompt is in
+  `judge_prompt.md`.
 - **Human sample:** 40 claims, seed 20261215, stratified by question type and LLM
   label (`src/answers.py:allocate`): target 14 `not_supported`, 13
   `supported_by_other_retrieved`, 13 `supported_by_cited`; a label with fewer
-  claims is taken whole and its places go to the others. The owner labels them
+  claims is taken whole and its places go to the others. Within a label, places
+  are split across question types in proportion to size, with at least one for
+  every non-empty type. The owner labels them
   blind with `python scripts/review_claims.py`. The rarer LLM labels are
   over-represented, so the sample's mix is not the answers' mix.
 - **Yes/no items:** the owner judges all of them blind.
