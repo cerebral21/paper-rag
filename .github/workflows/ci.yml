@@ -18,7 +18,7 @@ concurrency:
 jobs:
   test:
     name: lint, tests, retrieval regression (CPU)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +33,7 @@ jobs:
           path: ~/.cache/huggingface
           key: hf-${{ runner.os }}-${{ hashFiles('config.py') }}
       - name: Install (CPU torch, locked versions)
+        id: install
         run: >
           .github/annotate.sh "Install" bash -c
           "pip install --no-deps torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
@@ -42,15 +43,15 @@ jobs:
       - name: Pytest
         run: .github/annotate.sh "Pytest" pytest -q -rs
       - name: Ingest
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: .github/annotate.sh "Ingest" python ingest.py
       - name: Regression check (full, CPU, tolerance 0.005)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: .github/annotate.sh "Regression check run" python scripts/check_regression.py
       # Informational only: exact scores are not a CI gate (they can differ by
       # platform). Reports how Linux compares with the Windows baseline.
       - name: Exact baseline comparison (not a gate)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         continue-on-error: true
         run: |
           out="$(python scripts/check_baseline.py --device cpu 2>&1)" || true
@@ -62,7 +63,7 @@ jobs:
 
   docker:
     name: build and smoke-test the image
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -79,8 +80,13 @@ jobs:
         run: |
           bytes="$(docker image inspect -f '{{.Size}}' paper-rag:ci)"
           listed="$(docker images --format '{{.Size}}' paper-rag:ci)"
-          echo "::notice title=Image size::docker images: ${listed}; docker image inspect: ${bytes} bytes"
+          # With the containerd image store, inspect gives the compressed size and
+          # "docker images" the disk use; the layer sum is the unpacked size.
+          layers="$(docker history --human=false --format '{{.Size}}' paper-rag:ci | awk '{s+=$1} END {print s}')"
+          echo "::notice title=Image size::unpacked layers: ${layers} bytes; docker image inspect: ${bytes} bytes; docker images: ${listed}"
       - name: Smoke test (/health, /retrieve)
         run: |
-          .github/annotate.sh "Docker smoke test" .github/docker_smoke.sh paper-rag:ci
-          echo "::notice title=Docker smoke test::healthy with no network; non-root; /health and /retrieve 200; /query 402 at the default zero cap"
+          .github/annotate.sh "Docker smoke test" .github/docker_smoke.sh paper-rag:ci | tee smoke.log
+          summary="$(grep -E '^(HEALTHCHECK|torch|/health|/retrieve|/query)' smoke.log)"
+          summary="${summary//'%'/'%25'}"
+          echo "::notice title=Docker smoke test::${summary//$'\n'/'%0A'}"

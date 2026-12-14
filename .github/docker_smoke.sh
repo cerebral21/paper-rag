@@ -34,6 +34,9 @@ import json
 import os
 import urllib.error
 import urllib.request
+from importlib.metadata import distributions
+
+import torch
 
 BASE = "http://127.0.0.1:8000"
 
@@ -49,6 +52,10 @@ def call(path, body=None):
 
 
 assert os.getuid() != 0, "running as root"
+gpu = sorted(d.metadata["Name"] for d in distributions()
+             if d.metadata["Name"].lower().startswith("nvidia"))
+print("torch", torch.__version__, "| uid", os.getuid(), "| nvidia packages:", gpu)
+assert torch.__version__.endswith("+cpu") and not gpu
 status, health = call("/health")
 print("/health", status, health)
 assert status == 200 and health["status"] == "ok" and health["chunks"] == 1419
