@@ -1,6 +1,6 @@
 claim_id,llm_label,llm_reason,human_label,notes
 q01-c01,supported_by_other_retrieved,"Passages 1-4 describe Leiden community detection as part of knowledge graph construction and clustering, but the claim cites nothing.",,
-q01-c02,supported_by_other_retrieved,Passage 2 states the Leiden algorithm identifies 6-7 top-level communities; nothing is cited.,,
+q01-c02,supported_by_other_retrieved,Passage 2 states the Leiden algorithm identifies 6-7 top-level communities; nothing is cited.,supported_by_other_retrieved,
 q01-c03,supported_by_other_retrieved,Passages 2 and 3 state hierarchical subclustering to depth 3; nothing is cited.,,
 q01-c04,supported_by_cited,"Passages 2 and 3 describe similarity edges with Leiden community detection producing hierarchical communities, which organises related items into groups.",,
 q01-c05,not_supported,No passage says anything about whether normal knowledge graphs use community detection.,,

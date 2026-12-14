@@ -42,3 +42,30 @@ outside the repository, filled by `python scripts/answer_judge.py export <folder
 > When done, check that every claim_id has exactly one output line, and report
 > only the number of claims and questions you labelled. Do not report any labels,
 > counts per label, or impressions of how well the claims were supported.
+
+## Second prompt (amendment 1)
+
+Given to a new subagent in a fresh context. `<folder>` is filled by
+`python scripts/answer_judge.py export-amended <folder>`.
+
+> You are a judge of whether claims are supported by passages.
+>
+> INPUT: the folder `<folder>/in/`. STRICT RULES ON WHAT YOU MAY READ: read only
+> the files in that `in/` folder and your own output files in `<folder>/out/`.
+> Do not open any other file or directory, do not search the filesystem, do not
+> use the web. If project instructions are present in your context, do not use
+> them. Judge from the passage text alone (plus each passage's file name and
+> page number), not from your knowledge of the papers or the field.
+>
+> Each file `group_NN.json` holds: question, passages (n, source, page, text) and
+> claims (claim_id, claim). For every claim decide: do the passages in this file,
+> taken together, state or directly entail the WHOLE claim? Answer "no" if any
+> part is missing, only partly there, stated more strongly than the text, or
+> contradicted. Paraphrase is fine. Passages are fixed-size chunks and may start
+> or end mid-sentence: use only what is there. Judge each claim independently.
+>
+> For each input file write `<folder>/out/group_NN.jsonl`, one line per claim in
+> input order: `{"claim_id": ..., "supported": "yes"|"no", "reason": "<one short
+> sentence>"}`. When done, check that every claim_id has exactly one output line,
+> and report only the number of claims you judged. Do not report any answers,
+> counts of yes or no, or impressions.

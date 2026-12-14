@@ -119,3 +119,54 @@ relevance judge was Claude Opus 5.5.
 The sample has 30 claims from answerable questions (14 questions) and 10 from
 partial questions (all 5). **Do not open `claim_labels.csv` or
 `partial_coverage.csv` before the blind pass is finished.**
+
+## Changes after registration
+
+### Amendment 1 (2026-12-14): a citation marker also covers earlier sentences of its paragraph
+
+Approved by the owner before any metric was computed.
+
+**What had been seen.** The owner had labelled 1 claim of the sample
+(`q01-c02`, the first in review order). No label values, the owner's or the
+LLM's, had been looked at. The uncited count under the registered rule was
+known: 58 of 138 claims (49 answerable, 9 partial), and so was the count under
+the rule below: 15. **The amendment lowers the uncited-claim rate by
+construction.**
+
+**Why.** The answers often put one marker at the end of a paragraph. Under the
+registered rule the earlier sentences count as uncited.
+
+**Rule.** A paragraph is one line of the answer (each list item is its own
+paragraph). A `[Passage N]` marker covers its own sentence and the sentences
+before it in the paragraph, back to, not including, the previous sentence with a
+marker. Sentences after the last marker stay uncited. The rule is mechanical:
+a marker on a sentence about what is missing also reaches back (this happens for
+one claim, `q24-c05`).
+
+**Effect.** 43 claims gain a citation, all of them uncited before. No existing
+citation changes.
+
+**Both rules are reported.** `results.md` gives the citation metrics under the
+registered rule and under this one.
+
+**LLM labels.** A new isolated subagent judges all 43 changed claims on one
+question: do the newly cited passages, alone, support the claim? It is shown
+only those passages, and no earlier label. Its answer matters only for claims
+first labelled supported: yes makes them `supported_by_cited`, no
+`supported_by_other_retrieved`. Supported against not supported stays as first
+labelled.
+
+**Owner's labels.** `human_label` is not changed. Claims labelled from now on are
+shown with the amended citations. For the claim labelled before the amendment,
+if it was labelled supported, one extra question (do the cited passages alone
+support it?) is saved separately in `human_amended.csv`. Under the registered
+rule, a claim that was uncited there can never count as `supported_by_cited`, so
+the registered-rule figures follow exactly from the same labels.
+
+**Unchanged.** The sample, the extracted claims and the binary kappa, supported
+against `not_supported`, with its threshold of 0.70.
+
+**Gate.** That binary kappa is the only pre-registered gate. The kappa for
+`supported_by_cited` against the rest is secondary and reported as such; as
+registered, it decides only whether the citation metrics are described as
+validated.
