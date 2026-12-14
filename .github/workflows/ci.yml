@@ -1,0 +1,86 @@
+name: CI
+
+# No OpenAI key and no paid calls: tests mock the LLM, the regression check is
+# retrieval only, and the image runs with a zero spend cap.
+on:
+  push:
+    branches: [phase-3]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: lint, tests, retrieval regression (CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12.7"
+          cache: pip
+          cache-dependency-path: requirements*
+      - name: Cache Hugging Face models
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ runner.os }}-${{ hashFiles('config.py') }}
+      - name: Install (CPU torch, locked versions)
+        run: >
+          .github/annotate.sh "Install" bash -c
+          "pip install --no-deps torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          && pip install -r requirements-dev.txt -c requirements.lock"
+      - name: Ruff
+        run: .github/annotate.sh "Ruff" ruff check .
+      - name: Pytest
+        run: .github/annotate.sh "Pytest" pytest -q -rs
+      - name: Ingest
+        if: ${{ !cancelled() }}
+        run: .github/annotate.sh "Ingest" python ingest.py
+      - name: Regression check (full, CPU, tolerance 0.005)
+        if: ${{ !cancelled() }}
+        run: .github/annotate.sh "Regression check run" python scripts/check_regression.py
+      # Informational only: exact scores are not a CI gate (they can differ by
+      # platform). Reports how Linux compares with the Windows baseline.
+      - name: Exact baseline comparison (not a gate)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          out="$(python scripts/check_baseline.py --device cpu 2>&1)" || true
+          echo "$out"
+          summary="$(echo "$out" | sed -n '/^Differences:/,$p;/^Score differences/,$p;/^OVERALL/p' | awk '!seen[$0]++' | head -c 30000)"
+          summary="${summary//'%'/'%25'}"
+          summary="${summary//$'\n'/'%0A'}"
+          echo "::notice title=Exact baseline on Linux (not a gate)::${summary}"
+
+  docker:
+    name: build and smoke-test the image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: paper-rag:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Image size
+        run: |
+          bytes="$(docker image inspect -f '{{.Size}}' paper-rag:ci)"
+          listed="$(docker images --format '{{.Size}}' paper-rag:ci)"
+          echo "::notice title=Image size::docker images: ${listed}; docker image inspect: ${bytes} bytes"
+      - name: Smoke test (/health, /retrieve)
+        run: |
+          .github/annotate.sh "Docker smoke test" .github/docker_smoke.sh paper-rag:ci
+          echo "::notice title=Docker smoke test::healthy with no network; non-root; /health and /retrieve 200; /query 402 at the default zero cap"

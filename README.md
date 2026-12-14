@@ -311,6 +311,27 @@ Each request writes one JSON line to stdout: request ID, path, status, duration,
 
 Prices used for estimates are in `config.py` (GPT-4o-mini, $0.15 per 1M input and $0.60 per 1M output tokens, checked 2026-12-14 on OpenAI's pricing page).
 
+## Docker
+
+A CPU image of the API, with both models and the MiniLM index built in, so it serves retrieval without network access. It runs as a non-root user and has a `HEALTHCHECK` on `/health`.
+
+```bash
+docker build -t paper-rag .
+docker run --rm -p 8000:8000 paper-rag                  # /query refuses anything that costs money
+docker run --rm -p 8000:8000 -e OPENAI_API_KEY -e MAX_SPEND_USD=0.05 \
+  -v paper-rag-cache:/app/.llm_cache paper-rag          # paid answers, capped
+```
+
+The image holds no key and does not set `MAX_SPEND_USD`, so the cap is 0 unless you pass one. The volume keeps the answer cache and spend ledger; without it, both (and therefore the lifetime cap) reset when the container is removed. The image contains the MiniLM index only, so `EMBED_MODEL=e5-large` is for local runs.
+
+## Continuous integration
+
+On every push to `phase-3` and every pull request to `main`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, with no OpenAI key and no paid calls:
+
+- `ruff check .` and `pytest`;
+- the **retrieval regression check** on CPU (`python ingest.py && python scripts/check_regression.py`). It fails if any human-validated `full` metric on answerable or partial questions drops by more than 0.005 below `eval/results/metrics.csv`, if any top-10 passage has no label, or if a not-answerable question sends more passages to the LLM than before;
+- a build of the Docker image, then a test from inside the container with no network: `/health`, `/retrieve`, and `/query` refused at the zero cap.
+
 ## Tech stack
 
 PyMuPDF, LangChain text splitters, ChromaDB, FastAPI, `all-MiniLM-L6-v2` embeddings, `rank_bm25`, `cross-encoder/ms-marco-MiniLM-L-6-v2`, GPT-4o-mini.
