@@ -104,13 +104,8 @@ def retrieve_bm25(query: str, k: int = config.BM25_K):
 
 
 def rrf_key(doc):
-    """Dedup key used by RRF: first 200 chars of text + source.
-
-    Known issue (eval/KNOWN_ISSUES.md): distinct short chunks with identical
-    text on different pages share this key and are merged. Kept unchanged so
-    results match the baseline.
-    """
-    return hash(doc.page_content[:200] + str(doc.metadata.get("source", "")))
+    """Dedup key used by RRF: the chunk's content-derived ID (source, page, text)."""
+    return doc.metadata["chunk_id"]
 
 
 def reciprocal_rank_fusion(result_lists, k_rrf=config.RRF_K):
@@ -130,7 +125,7 @@ def reciprocal_rank_fusion(result_lists, k_rrf=config.RRF_K):
 
     for results in result_lists:
         for rank, (doc, _original_score) in enumerate(results, start=1):
-            # Use content + source as a unique key to handle duplicates
+            # The same chunk found by both searches is one entry
             key = rrf_key(doc)
 
             if key not in doc_scores:

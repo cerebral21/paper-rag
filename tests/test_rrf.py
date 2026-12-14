@@ -1,11 +1,14 @@
 import pytest
 from langchain_core.documents import Document
 
+from src.chunking import make_chunk_id
 from src.retrieval import reciprocal_rank_fusion
 
 
 def d(text, source="a.pdf", page=0):
-    return Document(page_content=text, metadata={"source": source, "page": page})
+    return Document(page_content=text,
+                    metadata={"source": source, "page": page,
+                              "chunk_id": make_chunk_id(source, page, text)})
 
 
 def test_scores_and_order():
@@ -25,12 +28,21 @@ def test_ignores_original_scores():
     assert [x.page_content for x, _ in f1] == [x.page_content for x, _ in f2] == ["A", "B"]
 
 
-def test_known_issue_same_text_different_page_is_merged():
-    # Documents the current dedup key (eval/KNOWN_ISSUES.md): identical text from
-    # the same source but different pages counts as one passage, and the first
-    # one seen survives. Update this test when the key is fixed.
+def test_same_text_on_different_pages_stays_separate():
+    # KNOWN_ISSUES #1: running headers repeat the same text on many pages.
     p3, p7 = d("Header text", page=3), d("Header text", page=7)
-    fused = reciprocal_rank_fusion([[(p3, 1.0)], [(p7, 1.0)]])
+    fused = reciprocal_rank_fusion([[(p3, 1.0)], [(p7, 1.0)]], k_rrf=60)
+    assert [doc.metadata["page"] for doc, _ in fused] == [3, 7]
+    assert [s for _, s in fused] == pytest.approx([1 / 61, 1 / 61])
+
+
+def test_same_long_prefix_different_text_stays_separate():
+    a, b = d("x" * 200 + " first"), d("x" * 200 + " second")
+    assert len(reciprocal_rank_fusion([[(a, 1.0)], [(b, 1.0)]])) == 2
+
+
+def test_same_chunk_from_both_searches_is_one_entry():
+    # Two separate objects for one chunk, as the dense and BM25 lists give.
+    fused = reciprocal_rank_fusion([[(d("A"), 0.1)], [(d("A"), 9.0)]], k_rrf=60)
     assert len(fused) == 1
-    assert fused[0][0].metadata["page"] == 3
     assert fused[0][1] == pytest.approx(2 / 61)
