@@ -48,18 +48,16 @@ jobs:
       - name: Regression check (full, CPU, tolerance 0.005)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: .github/annotate.sh "Regression check run" python scripts/check_regression.py
-      # Informational only: exact scores are not a CI gate (they can differ by
-      # platform). Reports how Linux compares with the Windows baseline.
-      - name: Exact baseline comparison (not a gate)
+      # Count, membership, order, source, page and text are exact. Scores may
+      # differ by 0.0001: Linux CPU does so from the Windows CPU reference.
+      - name: Baseline check (CPU, score tolerance 0.0001)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        continue-on-error: true
+        shell: bash   # pipefail: a failed check must fail the step despite the tee
         run: |
-          out="$(python scripts/check_baseline.py --device cpu 2>&1)" || true
-          echo "$out"
-          summary="$(echo "$out" | sed -n '/^Differences:/,$p;/^Score differences/,$p;/^OVERALL/p' | awk '!seen[$0]++' | head -c 30000)"
+          .github/annotate.sh "Baseline check" python scripts/check_baseline.py --device cpu --score-tol 0.0001 | tee baseline.log
+          summary="$(sed -n '/^Score differences/,$p;/^OVERALL/p' baseline.log | awk '!seen[$0]++')"
           summary="${summary//'%'/'%25'}"
-          summary="${summary//$'\n'/'%0A'}"
-          echo "::notice title=Exact baseline on Linux (not a gate)::${summary}"
+          echo "::notice title=Baseline check::${summary//$'\n'/'%0A'}"
 
   docker:
     name: build and smoke-test the image

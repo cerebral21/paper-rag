@@ -258,7 +258,9 @@ python batch_query.py --confirm --cap 0.05   # answer all questions, spending at
 python main.py                               # step 2b: interactive; add --confirm --cap <USD> for paid answers
 ```
 
-`requirements.txt` pins the direct dependencies. `requirements.lock` is the `pip freeze` of the exact CPU environment (Windows, Python 3.12.7) that reproduced `results_25_final/` with the baseline check below, including every transitive package. On the Linux CI runner (Ubuntu 24.04, Python 3.12.7) the same packages give the same chunk count and the same passages in the same order; `python scripts/check_baseline.py --device cpu` there matches exactly on 22 of 25 questions, and in the other three, four scores differ by 0.0001 ([CI run](https://github.com/cerebral21/paper-rag/actions/runs/49256664641)).
+`requirements.txt` pins the direct dependencies. `requirements.lock` is the `pip freeze` of the exact CPU environment (Windows, Python 3.12.7) that reproduced `results_25_final/` with the baseline check below, including every transitive package. On the Linux CI runner (Ubuntu 24.04, Python 3.12.7) the same packages give the same chunk count and the same passages in the same order; Linux CPU scores differ from Windows CPU scores by up to 0.0001: `python scripts/check_baseline.py --device cpu` there matches exactly on 22 of 25 questions, and in the other three, four scores differ by 0.0001 ([CI run](https://github.com/cerebral21/paper-rag/actions/runs/49256664641)). CI therefore runs it with `--score-tol 0.0001`.
+
+The Hugging Face models are pinned to commit hashes in `config.py`, used by ingest, retrieval and the Docker build.
 
 ### GPU (optional)
 
@@ -282,6 +284,8 @@ python scripts/check_baseline.py --device cuda --score-tol 0.0001 --reingest   #
 ```
 
 It prints a per-question table and exits non-zero on any difference. The CPU run on Windows is the exact reference (for Linux see [Setup](#setup)). GPU floating point can move a score by one unit in the 4th decimal, so GPU runs allow `--score-tol 0.0001` on scores only; passage count, source, page, order and text must still match exactly. Exact matches require the pinned versions in `requirements.txt`.
+
+The answers in `results_25_final/` were generated with Windows-style source paths in the LLM prompt. The prompt now uses forward slashes on every platform, so it differs from theirs in those paths (see [eval/KNOWN_ISSUES.md](eval/KNOWN_ISSUES.md), issue 4).
 
 ## API
 
@@ -329,6 +333,7 @@ The image holds no key and does not set `MAX_SPEND_USD`, so the cap is 0 unless 
 On every push to `phase-3` and every pull request to `main`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, with no OpenAI key and no paid calls:
 
 - `ruff check .` and `pytest`;
+- the **baseline check** on CPU (`python scripts/check_baseline.py --device cpu --score-tol 0.0001`): passage count, membership, order, source, page and text must match `results_25_final/` exactly, scores to within 0.0001;
 - the **retrieval regression check** on CPU (`python ingest.py && python scripts/check_regression.py`). It fails if any human-validated `full` metric on answerable or partial questions drops by more than 0.005 below `eval/results/metrics.csv`, if any top-10 passage has no label, or if a not-answerable question sends more passages to the LLM than before;
 - a build of the Docker image, then a test from inside the container with no network: `/health`, `/retrieve`, and `/query` refused at the zero cap.
 

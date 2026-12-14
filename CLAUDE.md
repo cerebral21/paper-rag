@@ -22,8 +22,8 @@
     - Ledger `.llm_cache/spend.jsonl` records the actual cost from token usage.
     - The cap is checked under a lock before sending. Scope `ledger` (API: `MAX_SPEND_USD`, a lifetime cap that survives restarts; **unset = 0**, so only cached answers and abstentions are served) or `session` (CLI: `--cap`, with `--confirm` required).
     - API errors: 402 at the cap, 503 without `OPENAI_API_KEY`. The API never reads `.env`; only the CLI scripts call `load_dotenv`.
-    - The prompt in `src/generation.py:build_prompt` is byte-identical to the one that produced `results_25_final/`. With zero passages, no LLM call is made.
-  - **Checkpoint B2 (Docker and CI green): reached, awaiting the owner.** `Dockerfile`, `.dockerignore`, `.github/`, `scripts/check_regression.py`. First green run: https://github.com/cerebral21/paper-rag/actions/runs/49256664641.
+    - The prompt in `src/generation.py:build_prompt` has the wording that produced `results_25_final/`, but writes source paths with `/` on every platform (KNOWN_ISSUES #4). With zero passages, no LLM call is made.
+  - **Checkpoint B2 (Docker and CI green): approved.** Then, before the merge: the baseline check became a CI gate (`--score-tol 0.0001`), prompt source paths were normalised, and the Hugging Face revisions were pinned in `config.py` (every load must pass one). Next: the owner opens the PR and merges; Step C goes on its own branch. `Dockerfile`, `.dockerignore`, `.github/`, `scripts/check_regression.py`. First green run: https://github.com/cerebral21/paper-rag/actions/runs/49256664641.
     - Image (CPU, MiniLM only): 2,133,584,860 bytes unpacked, as printed by the "Image size" step of that run.
     - Linux vs Windows: 1419 chunks, regression check passed with no passage differences. `check_baseline.py --device cpu` is 22/25 there (four scores off by 0.0001; same passages and order). Source paths use `/` on Linux, so the LLM prompt and its cache key differ from Windows.
     - `gh` isn't installed and job logs need sign-in, so CI reports results as annotations (public REST API: `/check-runs/<job id>/annotations`).
