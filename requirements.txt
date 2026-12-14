@@ -1,6 +1,7 @@
 # Pinned direct dependencies. requirements.lock is the full, exact environment;
 #   regenerate it with: pip freeze > requirements.lock
 chromadb==1.5.5
+fastapi==0.131.0
 langchain==1.2.13
 langchain-chroma==1.1.0
 langchain-classic==1.0.3
@@ -16,5 +17,6 @@ rank-bm25==0.2.2
 sentence-transformers==5.3.0
 torch==2.10.0
 transformers==5.3.0
+uvicorn==0.55.0
 python-dotenv>=1.0
 
