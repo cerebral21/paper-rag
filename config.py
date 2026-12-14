@@ -51,3 +51,17 @@ RRF_K = 60               # Reciprocal Rank Fusion constant
 RERANK_CANDIDATES = 20   # fused candidates passed to the cross-encoder
 MIN_RERANK_SCORE = -2.0  # cross-encoder score cutoff
 MAX_RESULTS = 10         # passages sent to the LLM at most
+
+# Generation spending (CLAUDE.md hard rule 2). GPT-4o-mini standard-tier prices,
+# checked 2026-12-14 at https://developers.openai.com/api/docs/pricing
+# ("| gpt-4o-mini | $0.15 | $0.60 | $0.075 |"). Re-check before relying on them.
+LLM_PRICE_INPUT_PER_1M = 0.15
+LLM_PRICE_OUTPUT_PER_1M = 0.60
+# Output cap. The longest answer in results_25_final/ is 270 tokens (o200k_base),
+# so this cap truncates none of them; it makes the cost estimate a strict upper bound.
+LLM_MAX_TOKENS = 1024
+LLM_CACHE_DIR = os.environ.get("LLM_CACHE_DIR", "./.llm_cache")
+# Lifetime cap for the API's /query endpoint (all spend recorded in the ledger
+# under LLM_CACHE_DIR). Unset means 0: /query serves only cached answers and
+# abstentions, and refuses anything that would cost money.
+MAX_SPEND_USD = float(os.environ.get("MAX_SPEND_USD", "0"))
