@@ -1,11 +1,12 @@
 """Abstention path and generation wiring. The LLM is mocked; no network."""
+import os
 from types import SimpleNamespace
 
 import pytest
 from langchain_core.documents import Document
 
-from src.generation import ABSTAIN_TEXT, build_prompt, generate
-from src.llm import GuardedLLM
+from src.generation import ABSTAIN_TEXT, ROOT, build_prompt, generate
+from src.llm import GuardedLLM, cache_key
 
 
 class ExplodingClient:
@@ -65,3 +66,17 @@ def test_prompt_cites_numbered_passages_with_source_and_page():
 def test_prompt_has_one_block_per_passage(n):
     p = build_prompt("Q?", [(doc(f"t{i}"), 0.0) for i in range(n)])
     assert p.count("[Passage ") == n + 1   # +1: the citation example in the rules
+
+
+@pytest.mark.parametrize("source", [
+    "data/documents\\a.pdf",                      # how Windows ingest stores it
+    "data\\documents\\a.pdf",
+    "./data/documents/a.pdf",
+    os.path.join(ROOT, "data", "documents", "a.pdf"),
+])
+def test_prompt_and_cache_key_do_not_depend_on_path_style(source):
+    other = Document(page_content="alpha", metadata={"source": source, "page": 0})
+    expected = build_prompt("Q?", [(doc("alpha"), 1.0)])
+    assert build_prompt("Q?", [(other, 1.0)]) == expected
+    assert cache_key(build_prompt("Q?", [(other, 1.0)])) == cache_key(expected)
+    assert "(Source: data/documents/a.pdf, Page: 0)" in expected

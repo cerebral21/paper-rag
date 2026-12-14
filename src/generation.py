@@ -1,22 +1,36 @@
 """Grounded answer generation over retrieved passages.
 
-The prompt is unchanged from the version that produced results_25_final/.
+The prompt wording is unchanged from the version that produced
+results_25_final/. Source paths in it are now written repo-relative with forward
+slashes on every platform; those answers were generated with Windows-style paths
+(eval/KNOWN_ISSUES.md).
 Generation never reads .env: the OpenAI key comes from the environment
 (CLI scripts call load_dotenv themselves; the API does not).
 """
+import os
+import posixpath
 from dataclasses import dataclass
 
 from src.llm import GuardedLLM
 
 ABSTAIN_TEXT = ("I don't have enough information in the provided documents "
                 "to answer this question. No relevant passages were found.")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def prompt_source(source):
+    """A passage's source path as written in the prompt (and so in the cache key)."""
+    path = str(source).replace("\\", "/")
+    if os.path.isabs(path):
+        path = os.path.relpath(path, ROOT).replace("\\", "/")
+    return posixpath.normpath(path)
 
 
 def build_prompt(query: str, retrieved_docs) -> str:
     """The exact prompt sent to the LLM for these passages."""
     context_parts = []
     for i, (doc, score) in enumerate(retrieved_docs):
-        source = doc.metadata.get("source", "Unknown")
+        source = prompt_source(doc.metadata.get("source", "Unknown"))
         page = doc.metadata.get("page", "?")
         context_parts.append(
             f"[Passage {i+1}] (Source: {source}, Page: {page})\n{doc.page_content}"

@@ -60,3 +60,15 @@ Candidate follow-ups, neither started:
 |---|---|---|
 | Small-to-big context expansion | Retrieve and re-rank the same chunks, but give the LLM the surrounding text at generation time | Retrieval and relevance labels are unchanged. Answers would change and need their own check. |
 | Chunk-size ablation | Chunk size, so the chunk store and chunk_ids | Needs a new round of labelling. |
+
+## 4. results_25_final/ answers were generated with Windows-style paths (documentation)
+
+The LLM prompt names each passage's source file. `results_25_final/` was produced
+on Windows, where that path was written `data/documents\<file>.pdf`. The prompt
+now writes `data/documents/<file>.pdf` on every platform
+(`src/generation.py:prompt_source`), so it is the same on Windows, Linux and in
+Docker, but no longer byte-identical to the prompt behind those answers. The
+answers have not been regenerated, so whether any of them would change is not
+known. Retrieval, scores, relevance labels and the retrieval metrics do not use
+the prompt and are unaffected. The committed answers are still what the
+answer-level abstention counts in `eval/results/metrics.md` are read from.
