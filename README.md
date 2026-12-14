@@ -123,6 +123,28 @@ EMBED_MODEL=e5-large python main.py
 
 **Reproducibility depends on the PDF library version.** With PyMuPDF 1.28.0 or 1.28.2 instead of the pinned 1.27.2.2, the same code produces 1417 chunks instead of 1419 and **different retrieved results for 15 of the 25 questions**. The pinned version, run the same way as a control, changes none. This is why the dependencies are pinned and a baseline check exists.
 
+### Answer level: are the claims backed by the retrieved passages?
+
+The 21 committed answers that did not abstain (`results_25_final/`, GPT-4o-mini) were split into 138 factual claims. Each claim is **supported by the cited passage**, **supported by another retrieved passage**, or **not supported**, judged from the retrieved passages alone. This measures grounding, not whether an answer is correct or complete. Definitions and threshold were registered before any labelling ([eval/answers/README.md](eval/answers/README.md)); full tables are in [eval/answers/results.md](eval/answers/results.md).
+
+A Claude subagent in a fresh context labelled every claim, and I labelled a stratified sample of 40 blind. On supported against not supported, Cohen's kappa was **0.886** (raw agreement 0.950), against a threshold of 0.70. My label is final for those 40; the other 98 are the LLM's.
+
+| | answerable (16 answers) | partial (5 answers) | both |
+|---|---|---|---|
+| claims | 107 | 31 | 138 |
+| claim support rate | 0.860 | 0.742 | 0.833 |
+| citation precision | 0.826 | 0.742 | 0.805 |
+| uncited-claim rate | 0.140 | 0.000 | 0.109 |
+| fully grounded answers | 3 of 16 | 1 of 5 | 4 of 21 |
+
+- **About one claim in six is not backed by any retrieved passage,** although the prompt forbids adding information the passages do not support.
+- **A false premise was accepted.** One question asks how the hybrid LTR architecture uses GBDT; GBDT is in the unified LTR paper, not that one. The answer states that the hybrid architecture uses it.
+- **Abstention:** all 4 not-answerable questions abstained, and none of the 21 others did. 4 of the 5 partial answers say what is missing.
+
+**The citation rows depend on a rule changed after registration.** As registered, a `[Passage N]` marker covered only its own sentence. Before any metric was computed, I amended it so a marker also covers the earlier sentences of its paragraph, which lowers the uncited rate by construction. The table uses the amended rule; under the registered one, citation precision is 0.787, the uncited-claim rate 0.420, and 2 of 21 answers are fully grounded. Claim support is the same under both. The secondary kappa, on "supported by the cited passage" against the rest, was 0.797 (amended) and 0.944 (registered).
+
+Limits: 40 human-labelled claims from one person, with claims from the same answer not independent; the claims were extracted by a Claude session that had worked on the retrieval system; and these are development-set questions.
+
 ### Limits
 
 - **Development set.** The 25 questions were used to tune the system, including the cross-encoder cutoff.
@@ -130,7 +152,7 @@ EMBED_MODEL=e5-large python main.py
 - **Pooled recall.** Recall is relative to relevant passages found in the judged pool, not the whole corpus, and is likely overstated because the LLM judge missed some relevant passages.
 - **Only relevant-versus-not is validated.** The 1-versus-2 distinction is not (strict kappa 0.000), so strict and graded-gain figures are reported separately and should not be quoted.
 - **One human judge**, me, with no second annotator.
-- **Retrieval only.** These metrics say nothing about whether the generated answers are correct.
+- **The retrieval metrics say nothing about the answers,** and the answer-level figures above measure grounding only. Neither says whether an answer is correct.
 
 ### Reproducing the numbers
 
@@ -143,6 +165,7 @@ python scripts/agreement.py            # blind human vs LLM: kappa, label-error 
 python scripts/adjudication_stats.py   # adjudication counts
 python scripts/metrics.py              # all metrics, latency and abstention tables
 python scripts/compare.py              # paired comparisons, bootstrap and sign test
+python scripts/answer_metrics.py       # answer-level agreement and metrics
 python scripts/check_pymupdf.py --version 1.28.0   # PyMuPDF effect (needs cached models)
 python scripts/filter_stats.py         # chunks removed by the reference/table filter
 python scripts/check_baseline.py --device cpu      # retrieval matches results_25_final/ (run ingest.py first)
