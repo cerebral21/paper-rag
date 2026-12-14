@@ -10,10 +10,11 @@
 - **Step A (README fixes): done** (038f53d). Rupee cost claim removed; filter claim replaced with the output of `scripts/filter_stats.py` (186 of 1605 removed, 11.6%, 1419 kept).
 - **Phase 3 (serving): done, merged to main.** FastAPI app (`app/`), spend guard (`src/llm.py`: every OpenAI call goes through it; `MAX_SPEND_USD` unset = 0), Dockerfile (CPU, MiniLM only), CI on push and PRs to `main`: ruff, pytest, regression check (drop > 0.005, unlabelled top-10, more passages on not-answerable), baseline check (`--score-tol 0.0001`), image build and smoke test. Hugging Face revisions are pinned in `config.py`. `gh` isn't installed and job logs need sign-in, so CI reports through annotations (public REST API, `/check-runs/<job id>/annotations`).
   - Linux CPU scores sometimes differ from Windows by 0.0001 (cause not established).
-  - **No OpenAI call made yet. Spent: $0.** The `batch_query.py` dry run estimates at most $0.0168. Show the owner the estimate and wait before any `--confirm` run.
+  - No OpenAI call was made in Phases 0–4. The `batch_query.py` dry run estimates at most $0.0168. Show the owner the estimate and wait before any `--confirm` run.
 - **Step C (RRF dedup key): done, merged to main.** Keyed on `chunk_id`; no `full` result or metric changed (KNOWN_ISSUES #1, `eval/rrf_fix/before_after.md`). The judged pool predates the fix, so don't rebuild it over the committed files.
 - **Phase 4 (answer-level evaluation of `results_25_final/`): done.** Gate met (kappa 0.886, supported vs not). Results in `eval/answers/results.md`, README subsection written; amendment 1 (paragraph-level citations, both rules reported) is in `eval/answers/README.md`. No regeneration, no OpenAI calls.
 - **Cadence (from 2026-12-14):** no PRs for routine work; merge locally with `--no-ff` and push to `main`. All hard rules still apply.
+- **Phase 5 (grounding: V0 current prompt, V1 strict, V2 strict + verification; `eval/grounding/`): stopped at the validation gate.** Owner vs LLM judge, binary kappa 0.507 on 30 claims (threshold 0.70; `python scripts/grounding_metrics.py`). No metric, no decision, default prompt unchanged. The owner decides what is next; don't compute metrics from the LLM labels. OpenAI spend on this phase: $0.0145 (ledger `.llm_cache/phase5/`), answers in `results_phase5/`.
 - **Next phase (not started):** a public demo on Hugging Face Spaces, either retrieval-only or with a spend cap.
 
 ## Context
