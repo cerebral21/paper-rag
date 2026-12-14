@@ -48,7 +48,7 @@ Effect: it fixed chunks like "Matryoshka Representation Learning" being cut to "
 
 ### Reference and noise filtering
 
-A set of regex heuristics removes bibliography and table chunks before embedding: reference headers, URL density, numbered and author-year citations, DOI/arXiv density, dataset tables, conference-proceedings blocks and similar patterns. It removes roughly 15-20% of chunks and stops reference lists and benchmark tables from polluting retrieval. It is a preprocessing step, not a retrieval fix, and its false-positive rate (genuine content dropped) has not been measured.
+A set of regex heuristics removes bibliography and table chunks before embedding: reference headers, URL density, numbered and author-year citations, DOI/arXiv density, dataset tables, conference-proceedings blocks and similar patterns. On the committed corpus it removes **186 of 1605 chunks (11.6%)**, leaving the 1419 that are indexed, with the most removed from F2LLM-v2 (102 of 344); reproduce with `python scripts/filter_stats.py` (no API key). It is meant to keep reference lists and benchmark tables out of retrieval. It is a preprocessing step, not a retrieval fix, and its false-positive rate (genuine content dropped) has not been measured.
 
 ### Retrieval: three iterations
 
@@ -142,6 +142,7 @@ python scripts/adjudication_stats.py   # adjudication counts
 python scripts/metrics.py              # all metrics, latency and abstention tables
 python scripts/compare.py              # paired comparisons, bootstrap and sign test
 python scripts/check_pymupdf.py --version 1.28.0   # PyMuPDF effect (needs cached models)
+python scripts/filter_stats.py         # chunks removed by the reference/table filter
 python scripts/check_baseline.py --device cpu      # retrieval matches results_25_final/ (run ingest.py first)
 ```
 
@@ -236,7 +237,7 @@ All model names, candidate counts, the RRF constant, the re-ranking cutoff and c
 
 ## Setup
 
-Requires Python 3.10+ and an OpenAI API key (evaluation of the 25 questions costs a few hundred rupees at GPT-4o-mini prices).
+Requires Python 3.10+ and an OpenAI API key for answer generation (retrieval and all evaluation metrics need no key).
 
 ```bash
 git clone https://github.com/cerebral21/paper-rag.git
