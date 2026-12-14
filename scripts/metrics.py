@@ -339,9 +339,9 @@ def write_markdown(path, rows, runs, judged, sources, n_labels, answers, questio
     L.append("Retrieval-level abstention = zero passages survive the cut-off, so no "
              "LLM call is made (`full` only; other configurations always return a "
              "fixed-length list). Answer-level abstention is parsed from the "
-             f"committed answers in `results_25_final/` (current system, no new LLM "
-             f"calls): the answer starts with \"I don't have enough information in "
-             f"the provided documents\".")
+             "committed answers in `results_25_final/` (current system, no new LLM "
+             "calls): the answer starts with \"I don't have enough information in "
+             "the provided documents\".")
     L.append("")
     L.append("| question type | n | mean passages to LLM (`full`) | retrieval abstentions | "
              "answer abstentions (results_25_final) |")

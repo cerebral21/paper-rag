@@ -3,15 +3,33 @@
 ## Status (updated 2026-12-14; read this first)
 
 - **Phases 0–2: done and pushed** (origin/main at 55e1305). Baseline check passes (CPU exact; GPU with `--score-tol 0.0001`). Pool of 719 pairs. LLM labels are in `eval/llm_labels/`. Blind human sample: binary kappa 0.715 against a threshold of 0.70. Adjudication is done and `final_label` is filled. Metrics are in `eval/results/metrics.md`, post-hoc comparisons in `eval/results/comparisons.md`, and the README Evaluation section is written. The 15/5/5 question split was corrected to **16/5/4** (`eval/questions.csv`). Read `eval/llm_labels/README.md` (pre-registered vs post-hoc decisions) and `eval/KNOWN_ISSUES.md` before changing anything in eval.
-- **Environment:** use `rag_env/Scripts/python.exe`. The system `python` lacks the deps. GPU for official runs; CPU is the exact baseline reference; GPU baseline checks use `--score-tol 0.0001`.
+- **Environments:**
+  - `rag_env/Scripts/python.exe`: the GPU working environment (torch `+cu128`). The system `python` lacks the deps. On this network `rag_env` fails to reach huggingface.co (SSL `CERTIFICATE_VERIFY_FAILED`; it has no `truststore`), so run it with `HF_HUB_OFFLINE=1`. The models are cached.
+  - `.venv_check/Scripts/python.exe`: the clean CPU environment. **`requirements.lock` is its `pip freeze`**, runtime packages only (ruff, pytest, iniconfig and pluggy are excluded). Regenerate the lock from `.venv_check`, never from `rag_env`, which differs in about 116 transitive packages (all direct pins match).
+  - GPU for official runs; CPU (`.venv_check`) is the exact baseline reference; GPU baseline checks use `--score-tol 0.0001`.
 - **Step A (README fixes): done** (038f53d). Rupee cost claim removed; filter claim replaced with the output of `scripts/filter_stats.py` (186 of 1605 removed, 11.6%, 1419 kept).
-- **Step B: Phase 3 (serving), approved and not started.** Branch `phase-3`, push as you go, the owner merges via PR. Decisions:
-  - Regression check: fail if any validated `full` metric on answerable or partial questions drops by > 0.005, if any top-10 passage is unlabelled, or if more passages reach the LLM on not-answerable questions. If Linux extracts different text than Windows, report it and do not loosen the check.
-  - `/query`: disk cache plus a `MAX_SPEND_USD` cap after which the endpoint refuses. Fix `batch_query.py` in the same step (cost estimate, `--confirm`, cache). **Show the owner the cost estimate and wait before any real OpenAI call.**
-  - Docker is not installed on the laptop, so build and test the image in CI only.
-  - Default embedding is MiniLM; e5-large is selectable via `EMBED_MODEL`.
-  - Order: dependencies → API → logging → tests → Dockerfile → CI. Checkpoints: after the API works with tests, and when CI is green.
-- **Step C (after CI is green):** fix KNOWN_ISSUES #1 (RRF merge key) as a separate, measured change. Re-run the affected runs and compare metrics before and after. Label any new unlabelled top-10 passages with the same isolated-subagent setup and rubric, and report them separately (count and labels). Never change existing labels.
+- **Step B: Phase 3 (serving), complete on branch `phase-3`** (pushed; the owner merges via PR).
+  - **Checkpoint B1 (API working with tests): done and approved.** Commits:
+    - `7f89415`: deps, `fastapi==0.131.0` and `uvicorn==0.55.0`, `ruff==0.17.7` in dev, `ruff.toml` with rules E4/E7/E9/F. Import sorting is off because `src.quiet` must be imported first.
+    - `e1a8f80`: spend guard.
+    - `fca29ef`: FastAPI app, JSON logs, tests, README API section.
+  - **B1 results:** 105 tests pass and ruff is clean. Baseline 25/25 on CPU (exact) and GPU (tol 1e-4). `/retrieve` over HTTP matches `results_25_final/` for 25/25 questions.
+  - **No OpenAI call made yet. Spent: $0.** `python batch_query.py` (dry run) estimates at most $0.0168 for the 25 questions: 3 abstain, 22 paid. Show the owner the estimate and wait before any `--confirm` run.
+  - **Spend-guard design** (`src/llm.py`, `GuardedLLM`). Every OpenAI call goes through it (API, `batch_query.py`, `main.py`).
+    - The estimate is an upper bound: exact prompt tokens (tiktoken o200k_base, +16 overhead) plus `LLM_MAX_TOKENS` = 1024 output. The longest committed answer is 270 tokens, so the cap cuts none.
+    - Prices are in `config.py`: $0.15 / $0.60 per 1M tokens, checked on OpenAI's pricing page on 2026-12-14.
+    - Disk cache `LLM_CACHE_DIR` (default `.llm_cache/`, gitignored), keyed by sha256 of model, temperature, max_tokens and prompt. Cache hits are free and ignore the cap.
+    - Ledger `.llm_cache/spend.jsonl` records the actual cost from token usage.
+    - The cap is checked under a lock before sending. Scope `ledger` (API: `MAX_SPEND_USD`, a lifetime cap that survives restarts; **unset = 0**, so only cached answers and abstentions are served) or `session` (CLI: `--cap`, with `--confirm` required).
+    - API errors: 402 at the cap, 503 without `OPENAI_API_KEY`. The API never reads `.env`; only the CLI scripts call `load_dotenv`.
+    - The prompt in `src/generation.py:build_prompt` has the wording that produced `results_25_final/`, but writes source paths with `/` on every platform (KNOWN_ISSUES #4). With zero passages, no LLM call is made.
+  - **Checkpoint B2 (Docker and CI green): approved.** Then, before the merge: the baseline check became a CI gate (`--score-tol 0.0001`), prompt source paths were normalised, and the Hugging Face revisions were pinned in `config.py` (every load must pass one). Next: the owner opens the PR and merges; Step C goes on its own branch. `Dockerfile`, `.dockerignore`, `.github/`, `scripts/check_regression.py`. First green run: https://github.com/cerebral21/paper-rag/actions/runs/49256664641.
+    - Image (CPU, MiniLM only): 2,133,584,860 bytes unpacked, as printed by the "Image size" step of that run.
+    - Linux vs Windows: 1419 chunks, regression check passed with no passage differences. `check_baseline.py --device cpu` varies between CI runs: 22/25 (four scores off by 0.0001; same passages and order) in some, 25/25 exact in another. Cause not established; CI prints the runner CPU. Source paths use `/` on Linux, so the LLM prompt and its cache key differ from Windows.
+    - `gh` isn't installed and job logs need sign-in, so CI reports results as annotations (public REST API: `/check-runs/<job id>/annotations`).
+    - The `pull_request` trigger has not run yet; it first will when the PR to `main` is opened.
+  - Decisions: default embedding MiniLM; e5-large via `EMBED_MODEL`.
+- **Step C (after CI is green):** fix KNOWN_ISSUES #1 (RRF merge key) as a separate, measured change. Re-run the affected runs and compare metrics before and after. Label any new unlabelled top-10 passages with the same isolated-subagent setup and rubric, and report them separately (count and labels). Never change existing labels. `tests/test_rrf.py::test_known_issue_same_text_different_page_is_merged` must change with the fix.
 - **Next phase (not started):** a public demo on Hugging Face Spaces, either retrieval-only or with a spend cap.
 
 ## Context

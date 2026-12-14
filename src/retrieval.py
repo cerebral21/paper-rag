@@ -156,7 +156,8 @@ def _get_cross_encoder():
     """Lazy-load the cross-encoder model (loaded once, reused)."""
     global _cross_encoder
     if _cross_encoder is None:
-        _cross_encoder = CrossEncoder(config.CROSS_ENCODER_MODEL)
+        _cross_encoder = CrossEncoder(config.CROSS_ENCODER_MODEL,
+                                      revision=config.CROSS_ENCODER_REVISION)
         # Print only on first load
         print("Cross-encoder loaded.")
     return _cross_encoder

@@ -1,0 +1,12 @@
+# Allow-list: everything is excluded unless named here, so .env, .llm_cache/,
+# virtualenvs, results_*/, local indexes and archives never reach the build.
+*
+!app
+!src
+!config.py
+!ingest.py
+!requirements.txt
+!requirements.lock
+!data/documents
+**/__pycache__
+**/*.pyc

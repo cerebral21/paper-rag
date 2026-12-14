@@ -215,8 +215,9 @@ I read each of the 25 answers against its retrieved passages and flagged any cla
 ```
 config.py            All tunable settings (models, k values, thresholds, paths)
 ingest.py            Build the vector store and BM25 chunk store (run once)
-batch_query.py       Run every question in questions.txt, save to results/
-main.py              Interactive single-question mode
+batch_query.py       Answer every question in questions.txt, save to results/ (cost-capped)
+main.py              Interactive single-question mode (cost-capped)
+app/                 FastAPI service: /health, /retrieve, /query; JSON request logs
 questions.txt        The 25 evaluation questions
 requirements.txt     Python dependencies
 results_25_final/    Outputs of the final configuration (one file per question)
@@ -229,7 +230,9 @@ src/
   chunking.py        Column-aware loading, chunking, reference filtering
   embeddings.py      ChromaDB vector store
   retrieval.py       Hybrid retrieval (semantic + BM25 + RRF + cross-encoder)
-  generation.py      Grounded answer generation
+  generation.py      Grounded answer generation (abstains with no LLM call if no passage passes)
+  llm.py             OpenAI guard: cost estimate, disk cache, spend ledger, hard cap
+  pipeline.py        Loads the retrieval stack once for the API
   quiet.py           Silences noisy third-party logging
 ```
 
@@ -250,11 +253,14 @@ pip install -r requirements.txt     # or requirements.lock for the exact environ
 echo "OPENAI_API_KEY=your-key-here" > .env     # never commit this file
 
 python ingest.py          # step 1: build the indexes
-python batch_query.py     # step 2a: run the 25-question evaluation (writes to results/)
-python main.py            # step 2b: or ask questions interactively
+python batch_query.py                        # step 2a: dry run, prints the cost estimate, sends nothing
+python batch_query.py --confirm --cap 0.05   # answer all questions, spending at most $0.05 (writes results/)
+python main.py                               # step 2b: interactive; add --confirm --cap <USD> for paid answers
 ```
 
-`requirements.txt` pins the direct dependencies. `requirements.lock` is the `pip freeze` of the exact CPU environment (Windows, Python 3.12.7) that reproduced `results_25_final/` with the baseline check below, including every transitive package. It has not been verified on Linux yet; the CI workflow will do that.
+`requirements.txt` pins the direct dependencies. `requirements.lock` is the `pip freeze` of the exact CPU environment (Windows, Python 3.12.7) that reproduced `results_25_final/` with the baseline check below, including every transitive package. On the Linux CI runner (Ubuntu 24.04, Python 3.12.7) the same packages give the same chunk count and the same passages in the same order; Linux CPU scores can differ from Windows CPU scores by 0.0001, and do not always: `python scripts/check_baseline.py --device cpu` there matched exactly on 22 of 25 questions in one [CI run](https://github.com/cerebral21/paper-rag/actions/runs/49256664641) (four scores off by 0.0001 in the other three), and on all 25 in a [later one](https://github.com/cerebral21/paper-rag/actions/runs/49265721962). The cause has not been established. CI therefore runs it with `--score-tol 0.0001`.
+
+The Hugging Face models are pinned to commit hashes in `config.py`, used by ingest, retrieval and the Docker build.
 
 ### GPU (optional)
 
@@ -277,11 +283,63 @@ python scripts/check_baseline.py --device cuda --score-tol 0.0001     # same che
 python scripts/check_baseline.py --device cuda --score-tol 0.0001 --reingest   # also re-embed the corpus on the GPU (temp index)
 ```
 
-It prints a per-question table and exits non-zero on any difference. The CPU run is the exact reference. GPU floating point can move a score by one unit in the 4th decimal, so GPU runs allow `--score-tol 0.0001` on scores only; passage count, source, page, order and text must still match exactly. Exact matches require the pinned versions in `requirements.txt`.
+It prints a per-question table and exits non-zero on any difference. The CPU run on Windows is the exact reference (for Linux see [Setup](#setup)). GPU floating point can move a score by one unit in the 4th decimal, so GPU runs allow `--score-tol 0.0001` on scores only; passage count, source, page, order and text must still match exactly. Exact matches require the pinned versions in `requirements.txt`.
+
+The answers in `results_25_final/` were generated with Windows-style source paths in the LLM prompt. The prompt now uses forward slashes on every platform, so it differs from theirs in those paths (see [eval/KNOWN_ISSUES.md](eval/KNOWN_ISSUES.md), issue 4).
+
+## API
+
+A FastAPI service over the same pipeline. Models load once at startup.
+
+```bash
+uvicorn app.main:app --port 8000
+curl localhost:8000/health
+curl -X POST localhost:8000/retrieve -H "Content-Type: application/json" -d '{"question": "What is LambdaMART?"}'
+curl -X POST localhost:8000/query    -H "Content-Type: application/json" -d '{"question": "What is LambdaMART?"}'
+```
+
+| endpoint | what it does | OpenAI cost |
+|---|---|---|
+| `GET /health` | embedding model, chunk count, spend cap and remaining budget | none |
+| `POST /retrieve` | ranked passages with chunk IDs, scores and per-stage latency; `config` = `dense`, `bm25`, `hybrid_rrf` or `full` (default) | none |
+| `POST /query` | `full` retrieval plus a grounded answer, with `abstained`, `cached`, `llm_called` and `cost_usd` | capped |
+
+Configuration is by environment variable only (`.env` is not read by the API):
+
+- `OPENAI_API_KEY`: needed for uncached answers; without it `/query` returns 503 for them.
+- `MAX_SPEND_USD`: lifetime cap on OpenAI spend, counted from the ledger in `LLM_CACHE_DIR/spend.jsonl`. **Unset means 0**: `/query` then serves only cached answers and abstentions, and returns 402 for anything that would cost money. A call is refused before it is sent if spend so far plus its estimate would exceed the cap. The estimate is an upper bound: exact prompt tokens plus the full `LLM_MAX_TOKENS` (1024) output.
+- `LLM_CACHE_DIR` (default `./.llm_cache`): answer cache and spend ledger. A repeated question with the same retrieved passages is answered from the cache at no cost.
+- `EMBED_MODEL`: `minilm` (default) or `e5-large` (after `python scripts/ingest_model.py --embed e5-large`).
+
+Each request writes one JSON line to stdout: request ID, path, status, duration, per-stage latency, number of passages, and for `/query` whether it abstained, was cached or was refused, and its cost. The question text is not logged.
+
+Prices used for estimates are in `config.py` (GPT-4o-mini, $0.15 per 1M input and $0.60 per 1M output tokens, checked 2026-12-14 on OpenAI's pricing page).
+
+## Docker
+
+A CPU image of the API, with both models and the MiniLM index built in, so it serves retrieval without network access. It runs as a non-root user and has a `HEALTHCHECK` on `/health`.
+
+```bash
+docker build -t paper-rag .
+docker run --rm -p 8000:8000 paper-rag                  # /query refuses anything that costs money
+docker run --rm -p 8000:8000 -e OPENAI_API_KEY -e MAX_SPEND_USD=0.05 \
+  -v paper-rag-cache:/app/.llm_cache paper-rag          # paid answers, capped
+```
+
+The image holds no key and does not set `MAX_SPEND_USD`, so the cap is 0 unless you pass one. The volume keeps the answer cache and spend ledger; without it, both (and therefore the lifetime cap) reset when the container is removed. The image contains the MiniLM index only, so `EMBED_MODEL=e5-large` is for local runs.
+
+## Continuous integration
+
+On every push to `phase-3` and every pull request to `main`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, with no OpenAI key and no paid calls:
+
+- `ruff check .` and `pytest`;
+- the **baseline check** on CPU (`python scripts/check_baseline.py --device cpu --score-tol 0.0001`): passage count, membership, order, source, page and text must match `results_25_final/` exactly, scores to within 0.0001;
+- the **retrieval regression check** on CPU (`python ingest.py && python scripts/check_regression.py`). It fails if any human-validated `full` metric on answerable or partial questions drops by more than 0.005 below `eval/results/metrics.csv`, if any top-10 passage has no label, or if a not-answerable question sends more passages to the LLM than before;
+- a build of the Docker image, then a test from inside the container with no network: `/health`, `/retrieve`, and `/query` refused at the zero cap.
 
 ## Tech stack
 
-PyMuPDF, LangChain text splitters, ChromaDB, `all-MiniLM-L6-v2` embeddings, `rank_bm25`, `cross-encoder/ms-marco-MiniLM-L-6-v2`, GPT-4o-mini.
+PyMuPDF, LangChain text splitters, ChromaDB, FastAPI, `all-MiniLM-L6-v2` embeddings, `rank_bm25`, `cross-encoder/ms-marco-MiniLM-L-6-v2`, GPT-4o-mini.
 
 ## Limitations and next steps
 

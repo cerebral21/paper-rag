@@ -47,7 +47,7 @@ def main():
     import config
     from src.embeddings import create_vector_store, embed_spec, _embedding_model
     from src.retrieval import _load_chunks_from_store
-    from eval_common import check_spaces, file_sha256, hf_revision
+    from eval_common import check_spaces, file_sha256
 
     if args.device == "cuda" and not torch.cuda.is_available():
         sys.exit("ERROR: --device cuda but CUDA is not available")
@@ -95,7 +95,7 @@ def main():
     record = {
         "embed": key,
         "model": spec["model"],
-        "model_revision": hf_revision(spec["hf_id"]),
+        "model_revision": spec["revision"],
         "query_prompt": spec["query_prompt"],
         "passage_prompt": spec["passage_prompt"],
         "collection": spec["collection"],

@@ -1,0 +1,9 @@
+# Explicit rule set so lint results do not change with ruff's defaults.
+# Import sorting (I) is off on purpose: `import src.quiet` must come before any
+# Hugging Face / LangChain import.
+target-version = "py310"
+line-length = 100
+extend-exclude = ["rag_env", ".venv_check", "results_25_final", "data"]
+
+[lint]
+select = ["E4", "E7", "E9", "F"]

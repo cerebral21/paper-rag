@@ -15,9 +15,10 @@ def embed_spec(embed=None):
 
 def _embedding_model(embed=None):
     key, spec = embed_spec(embed)
+    pinned = {"revision": spec["revision"]}
     if key == "minilm":
         # Baseline: loaded exactly as before, so results match results_25_final/.
-        return HuggingFaceEmbeddings(model_name=spec["model"])
+        return HuggingFaceEmbeddings(model_name=spec["model"], model_kwargs=pinned)
     # Model conventions: query/passage prompts (e5: "query: "/"passage: ",
     # bge: retrieval instruction on queries only) and unit-norm vectors.
     doc_kwargs = {"normalize_embeddings": True}
@@ -26,7 +27,8 @@ def _embedding_model(embed=None):
     query_kwargs = {"normalize_embeddings": True}
     if spec["query_prompt"]:
         query_kwargs["prompt"] = spec["query_prompt"]
-    return HuggingFaceEmbeddings(model_name=spec["model"], encode_kwargs=doc_kwargs,
+    return HuggingFaceEmbeddings(model_name=spec["model"], model_kwargs=pinned,
+                                 encode_kwargs=doc_kwargs,
                                  query_encode_kwargs=query_kwargs)
 
 

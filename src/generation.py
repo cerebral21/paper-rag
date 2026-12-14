@@ -1,30 +1,36 @@
-from langchain_openai import ChatOpenAI
-from dotenv import load_dotenv
+"""Grounded answer generation over retrieved passages.
 
-import config
+The prompt wording is unchanged from the version that produced
+results_25_final/. Source paths in it are now written repo-relative with forward
+slashes on every platform; those answers were generated with Windows-style paths
+(eval/KNOWN_ISSUES.md).
+Generation never reads .env: the OpenAI key comes from the environment
+(CLI scripts call load_dotenv themselves; the API does not).
+"""
+import os
+import posixpath
+from dataclasses import dataclass
 
-load_dotenv()
+from src.llm import GuardedLLM
 
-_llm = None
-
-
-def _get_llm():
-    """Create the LLM client once and reuse it across queries."""
-    global _llm
-    if _llm is None:
-        _llm = ChatOpenAI(model=config.LLM_MODEL, temperature=config.LLM_TEMPERATURE)
-    return _llm
-
-
-def generate_answer(query: str, retrieved_docs):
-    """Generate an answer from retrieved context."""
-    if not retrieved_docs:
-        return ("I don't have enough information in the provided documents "
+ABSTAIN_TEXT = ("I don't have enough information in the provided documents "
                 "to answer this question. No relevant passages were found.")
-    # Format the context with source info
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def prompt_source(source):
+    """A passage's source path as written in the prompt (and so in the cache key)."""
+    path = str(source).replace("\\", "/")
+    if os.path.isabs(path):
+        path = os.path.relpath(path, ROOT).replace("\\", "/")
+    return posixpath.normpath(path)
+
+
+def build_prompt(query: str, retrieved_docs) -> str:
+    """The exact prompt sent to the LLM for these passages."""
     context_parts = []
     for i, (doc, score) in enumerate(retrieved_docs):
-        source = doc.metadata.get("source", "Unknown")
+        source = prompt_source(doc.metadata.get("source", "Unknown"))
         page = doc.metadata.get("page", "?")
         context_parts.append(
             f"[Passage {i+1}] (Source: {source}, Page: {page})\n{doc.page_content}"
@@ -56,6 +62,25 @@ Context:
 Question: {query}
 
 Answer:"""
+    return prompt
 
-    response = _get_llm().invoke(prompt)
-    return response.content
+
+@dataclass
+class Generation:
+    answer: str
+    abstained: bool        # True: no passage passed the cutoff, so no LLM call
+    llm_called: bool       # True: a real (paid) OpenAI request was sent
+    cached: bool           # True: answer served from the disk cache
+    cost_usd: float        # actual cost of this request (0.0 if cached or abstained)
+
+
+def generate(query: str, retrieved_docs, llm: GuardedLLM, source="unknown") -> Generation:
+    """Answer from retrieved passages, or abstain without an LLM call if there are none.
+
+    Raises src.llm.SpendCapExceeded / MissingAPIKey before sending anything
+    when a paid call is not allowed.
+    """
+    if not retrieved_docs:
+        return Generation(ABSTAIN_TEXT, True, False, False, 0.0)
+    res = llm.complete(build_prompt(query, retrieved_docs), source=source)
+    return Generation(res.text, False, not res.cached, res.cached, res.cost_usd)
