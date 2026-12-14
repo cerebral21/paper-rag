@@ -1,41 +1,42 @@
 # Known issues
 
-## 1. RRF dedup key merges distinct chunks (open; fix after Phase 2)
+## 1. RRF dedup key merged distinct chunks (fixed 2026-12-14)
 
-`reciprocal_rank_fusion` in `src/retrieval.py` deduplicates passages with
-`rrf_key(doc) = hash(text[:200] + source)`. Distinct chunks from the same paper
-whose first 200 characters are identical share one key. When dense and BM25 both
-return such chunks, RRF adds their reciprocal ranks together and keeps only the
-first one it saw.
+`reciprocal_rank_fusion` in `src/retrieval.py` deduplicated passages on
+`hash(text[:200] + source)`, so distinct chunks of one paper with the same first
+200 characters counted as one passage and their reciprocal ranks were added
+together. In the chunk store (1419 chunks) 2 groups collided, both running page
+headers emitted as separate tiny chunks:
 
-In the current chunk store (1419 chunks), 2 groups collide. Both are running
-page headers that the chunker emitted as separate tiny chunks:
+| Text | Paper | Pages |
+|---|---|---|
+| `F2LLM-v2 Technical Report` | F2LLM-v2.pdf | 9, 13, 18, 19, 20, 21 |
+| `Published as a conference paper at ICLR 2026` | equilibrium_computation.pdf | 3, 7, 9 |
 
-| Text | Paper | Pages | chunk_ids |
-|---|---|---|---|
-| `F2LLM-v2 Technical Report` | F2LLM-v2.pdf | 9, 13, 18, 19, 20, 21 | bd70455393b319ff, 8fbd63706e444296, 1a66f88ce55f19bf, 6d8b841e76ef3f51, b2fb936352c6459f, b6bb33ef9cfb8737 |
-| `Published as a conference paper at ICLR 2026` | equilibrium_computation.pdf | 3, 7, 9 | 427d29a5659eb89f, 6c3adfa565c38a39, ccc0a5d3f5f97707 |
+**Fix.** The key is now `chunk_id` (source, page, text). `rrf_merged` in new run
+files is therefore empty.
 
-Recompute by grouping
-`chunk_store.json` on `content[:200] + source`.
+**Measured effect** (development set; `eval/rrf_fix/before_after.md`):
 
-**Effect on the committed runs.** Each run file records every merge in its
-`rrf_merged` field (`survivor` = the chunk_id that RRF kept and that appears in
-the `rrf`, `reranked` and `final` lists; `merged` = the chunk_ids it absorbed).
-In the hybrid_rrf and full runs, merges occur for q13 (one survivor absorbing 5
-other header chunks) and q24 (one absorbing 1). In both cases the survivor's
-cross-encoder score is below the cut-off, so the passages sent to the LLM are
-not affected. The merged survivor's RRF score is inflated, which can affect
-`hybrid_rrf` metrics and which candidates reach the re-ranker.
+- Final lists changed for 2 questions (q13, q24), in `hybrid_rrf` only. In
+  `full`, with any of the four embedding models, no question's passages changed,
+  although the RRF order of q13 and q24 did with MiniLM.
+- The baseline check against `results_25_final/` still passes 25/25.
+- `hybrid_rrf`: answerable metrics are unchanged. On the 5 partial questions some
+  went up, for example nDCG@5 0.617 to 0.673 and P@1 0.600 to 0.800 (one
+  question: q13, where a page header labelled 0 had been ranked first).
+- `full`: every metric is unchanged. The `full` against `hybrid_rrf` comparison on
+  answerable questions is unchanged.
+- No new passage needed a label.
 
-**Why it is not fixed yet.** Fixing it (key on `chunk_id`) changes the pipeline
-and could change the baseline. It will be done after Phase 2 as a separate,
-measured change: re-run the baseline check and all run files, and report the
-metric differences.
+Reproduce with `python scripts/diff_runs.py eval/rrf_fix/before eval/runs` and
+`python scripts/before_after.py`. The other three `full` runs were re-run into
+`eval/rrf_fix/runs/` to check them; their committed run files are unchanged.
 
-**Related.** The tests in `tests/test_rrf.py` pin down the current behaviour
-(`test_known_issue_same_text_different_page_is_merged`); that test must change
-together with the fix.
+**The pool predates the fix.** `eval/pool.jsonl` and `eval/pool_provenance.json`
+were built from the old `hybrid_rrf` and `full` runs (kept in
+`eval/rrf_fix/before/`). Two header pairs in the 719 are no longer in the top 10
+of any current run, so do not rebuild the pool over the committed files.
 
 ## 2. Question-type split differs from the README (documentation)
 

@@ -29,7 +29,7 @@
     - `gh` isn't installed and job logs need sign-in, so CI reports results as annotations (public REST API: `/check-runs/<job id>/annotations`).
     - The `pull_request` trigger has not run yet; it first will when the PR to `main` is opened.
   - Decisions: default embedding MiniLM; e5-large via `EMBED_MODEL`.
-- **Step C (after CI is green):** fix KNOWN_ISSUES #1 (RRF merge key) as a separate, measured change. Re-run the affected runs and compare metrics before and after. Label any new unlabelled top-10 passages with the same isolated-subagent setup and rubric, and report them separately (count and labels). Never change existing labels. `tests/test_rrf.py::test_known_issue_same_text_different_page_is_merged` must change with the fix.
+- **Step C: done on branch `fix-rrf-key`** (the owner opens the PR). RRF now keys on `chunk_id`. No `full` result or metric changed; `hybrid_rrf` changed for q13 and q24; no new labels were needed. See KNOWN_ISSUES #1 and `eval/rrf_fix/before_after.md`. The judged pool predates the fix, so don't rebuild it over the committed files. The CI `push` trigger still names only `phase-3`; PRs to `main` run it.
 - **Next phase (not started):** a public demo on Hugging Face Spaces, either retrieval-only or with a spend cap.
 
 ## Context
