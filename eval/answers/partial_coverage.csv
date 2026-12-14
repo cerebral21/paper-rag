@@ -1,6 +1,6 @@
 question_id,llm_states_missing,llm_reason,human_states_missing,notes
-q01,yes,It says the documents do not elaborate on differences from traditional knowledge graphs beyond community detection.,,
-q03,no,"The only gap it names is disadvantages of Stack Overflow, which the question does not ask about.",,
-q05,yes,"It says the documents do not fully explain the differences, especially the listwise approach.",,
-q13,yes,It says the documents do not explain what MRL is or how it supports multiple dimensions.,,
-q22,yes,It says the documents do not detail how GBDT is used for re-ranking in the hybrid architecture.,,
+q01,yes,It says the documents do not elaborate on differences from traditional knowledge graphs beyond community detection.,yes,
+q03,no,"The only gap it names is disadvantages of Stack Overflow, which the question does not ask about.",no,
+q05,yes,"It says the documents do not fully explain the differences, especially the listwise approach.",yes,
+q13,yes,It says the documents do not explain what MRL is or how it supports multiple dimensions.,yes,
+q22,yes,It says the documents do not detail how GBDT is used for re-ranking in the hybrid architecture.,yes,
