@@ -57,7 +57,8 @@ jobs:
           .github/annotate.sh "Baseline check" python scripts/check_baseline.py --device cpu --score-tol 0.0001 | tee baseline.log
           summary="$(sed -n '/^Score differences/,$p;/^OVERALL/p' baseline.log | awk '!seen[$0]++')"
           summary="${summary//'%'/'%25'}"
-          echo "::notice title=Baseline check::${summary//$'\n'/'%0A'}"
+          cpu="$(lscpu | sed -n 's/^Model name: *//p')"
+          echo "::notice title=Baseline check::${summary//$'\n'/'%0A'}%0Arunner CPU: ${cpu}"
 
   docker:
     name: build and smoke-test the image
