@@ -1,6 +1,5 @@
 """Helpers shared by the evaluation scripts (no model loading here)."""
 import hashlib
-import os
 import sys
 
 
@@ -10,19 +9,6 @@ def file_sha256(path):
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
-
-
-def hf_revision(hf_id):
-    """Commit hash of the locally cached Hugging Face model (None if unknown)."""
-    try:
-        from huggingface_hub.constants import HF_HUB_CACHE
-    except ImportError:
-        return None
-    ref = os.path.join(HF_HUB_CACHE, "models--" + hf_id.replace("/", "--"), "refs", "main")
-    if os.path.exists(ref):
-        with open(ref, encoding="utf-8") as f:
-            return f.read().strip()
-    return None
 
 
 def check_spaces(require=()):

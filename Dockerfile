@@ -23,11 +23,12 @@ RUN pip install --no-deps torch==2.10.0 --index-url https://download.pytorch.org
  && pip install -r requirements.txt -c requirements.lock
 
 # Models and the tokenizer used for cost estimates, in a layer that only
-# changes when the model names or dependencies do.
+# changes when the model names, revisions or dependencies do.
 COPY config.py ./
 RUN python -c "import config; \
 from sentence_transformers import CrossEncoder, SentenceTransformer; \
-SentenceTransformer(config.EMBEDDING_MODEL); CrossEncoder(config.CROSS_ENCODER_MODEL); \
+SentenceTransformer(config.EMBEDDING_MODEL, revision=config.EMBEDDING_MODELS['minilm']['revision']); \
+CrossEncoder(config.CROSS_ENCODER_MODEL, revision=config.CROSS_ENCODER_REVISION); \
 import tiktoken; tiktoken.get_encoding('o200k_base')"
 
 # The index, built from the committed PDFs with the pinned PyMuPDF.

@@ -16,6 +16,10 @@ CHUNK_OVERLAP = 50
 # Models
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 CROSS_ENCODER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+# Hugging Face commit hashes. Every load passes one, so a new upstream commit
+# cannot change results. Embedding revisions (below) are the ones recorded in
+# eval/runs/ingest_*.json; the cross-encoder's is its main as of 2026-12-14.
+CROSS_ENCODER_REVISION = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
 LLM_MODEL = "gpt-4o-mini"
 LLM_TEMPERATURE = 0
 COLLECTION_NAME = "tech_docs"
@@ -26,15 +30,19 @@ COLLECTION_NAME = "tech_docs"
 BGE_QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 EMBEDDING_MODELS = {
     "minilm":    {"model": EMBEDDING_MODEL, "hf_id": "sentence-transformers/all-MiniLM-L6-v2",
+                  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
                   "query_prompt": None, "passage_prompt": None,
                   "collection": COLLECTION_NAME},
     "bge-base":  {"model": "BAAI/bge-base-en-v1.5", "hf_id": "BAAI/bge-base-en-v1.5",
+                  "revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
                   "query_prompt": BGE_QUERY_INSTRUCTION, "passage_prompt": None,
                   "collection": COLLECTION_NAME + "__bge-base"},
     "bge-large": {"model": "BAAI/bge-large-en-v1.5", "hf_id": "BAAI/bge-large-en-v1.5",
+                  "revision": "d4aa6901d3a41ba39fb536a557fa166f842b0e09",
                   "query_prompt": BGE_QUERY_INSTRUCTION, "passage_prompt": None,
                   "collection": COLLECTION_NAME + "__bge-large"},
     "e5-large":  {"model": "intfloat/e5-large-v2", "hf_id": "intfloat/e5-large-v2",
+                  "revision": "f169b11e22de13617baa190a028a32f3493550b6",
                   "query_prompt": "query: ", "passage_prompt": "passage: ",
                   "collection": COLLECTION_NAME + "__e5-large"},
 }

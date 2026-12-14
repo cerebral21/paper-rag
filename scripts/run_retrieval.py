@@ -86,7 +86,7 @@ def main():
     import torch
     import config
     from src.embeddings import load_vector_store, embed_spec, collection_space
-    from eval_common import check_spaces, file_sha256, hf_revision
+    from eval_common import check_spaces, file_sha256
     from src.retrieval import retrieve_stages, rrf_key, _get_cross_encoder
 
     if args.device == "cuda" and not torch.cuda.is_available():
@@ -119,10 +119,11 @@ def main():
         "python": platform.python_version(),
         "embed": embed_key,
         "embedding_model": spec["model"],
-        "embedding_model_revision": hf_revision(spec["hf_id"]),
+        "embedding_model_revision": spec["revision"],
         "query_prompt": spec["query_prompt"],
         "passage_prompt": spec["passage_prompt"],
         "cross_encoder_model": config.CROSS_ENCODER_MODEL,
+        "cross_encoder_revision": config.CROSS_ENCODER_REVISION,
         "collection": spec["collection"],
         "hnsw_space": collection_space(vector_store),
         "all_collection_spaces": spaces,
