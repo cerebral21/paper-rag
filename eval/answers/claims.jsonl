@@ -1,0 +1,138 @@
+{"claim_id": "q01-c01", "question_id": "q01", "sentence": 1, "claim": "Leiden-based knowledge graph clustering is a method used in knowledge graph construction that focuses on community detection within the graph.", "citations": []}
+{"claim_id": "q01-c02", "question_id": "q01", "sentence": 2, "claim": "In this clustering, the Leiden algorithm identifies top-level communities.", "citations": []}
+{"claim_id": "q01-c03", "question_id": "q01", "sentence": 2, "claim": "In this clustering, the Leiden algorithm creates hierarchical subclustering, reaching a depth of 3.", "citations": []}
+{"claim_id": "q01-c04", "question_id": "q01", "sentence": 3, "claim": "Leiden-based clustering gives a more organized structure within the knowledge graph by grouping related information according to the detected communities.", "citations": [2, 3]}
+{"claim_id": "q01-c05", "question_id": "q01", "sentence": 4, "claim": "Normal knowledge graphs may not use community detection techniques such as those of Leiden-based clustering.", "citations": []}
+{"claim_id": "q01-c06", "question_id": "q01", "sentence": 5, "claim": "Normal knowledge graphs typically represent relationships between entities without necessarily organizing them into hierarchical structures or communities.", "citations": []}
+{"claim_id": "q01-c07", "question_id": "q01", "sentence": 6, "claim": "Using the Leiden algorithm enhances the ability to summarize and retrieve information by structuring the data to reflect its inherent relationships.", "citations": [1]}
+{"claim_id": "q02-c01", "question_id": "q02", "sentence": 1, "claim": "LambdaMART is a ranking algorithm widely adopted in industrial ranking systems because of its empirical effectiveness and stable optimization behavior.", "citations": []}
+{"claim_id": "q02-c02", "question_id": "q02", "sentence": 2, "claim": "LambdaMART is based on the principles of gradient boosting.", "citations": [1]}
+{"claim_id": "q02-c03", "question_id": "q02", "sentence": 2, "claim": "LambdaMART is designed to optimize ranking metrics derived from NDCG.", "citations": [1]}
+{"claim_id": "q02-c04", "question_id": "q02", "sentence": 3, "claim": "LambdaMART uses a local tree growing strategy to model heterogeneous retrieval signals and behavioral features.", "citations": []}
+{"claim_id": "q03-c01", "question_id": "q03", "sentence": 1, "claim": "Stack Overflow has a large collection of crowdsourced knowledge.", "citations": []}
+{"claim_id": "q03-c02", "question_id": "q03", "sentence": 1, "claim": "Stack Overflow's knowledge is beneficial for computer scientists, developers and programmers seeking solutions to specific problems.", "citations": []}
+{"claim_id": "q03-c03", "question_id": "q03", "sentence": 2, "claim": "Stack Overflow's extensive knowledge base can be challenging to navigate.", "citations": [1]}
+{"claim_id": "q03-c04", "question_id": "q03", "sentence": 2, "claim": "Stack Overflow's knowledge base offers a wealth of information that can be mined for insights and solutions.", "citations": [1]}
+{"claim_id": "q03-c05", "question_id": "q03", "sentence": 3, "claim": "The Stack Overflow dataset is periodically updated.", "citations": [2]}
+{"claim_id": "q03-c06", "question_id": "q03", "sentence": 3, "claim": "The Stack Overflow dataset is published under a Creative Commons license.", "citations": [2]}
+{"claim_id": "q03-c07", "question_id": "q03", "sentence": 3, "claim": "The updating and licensing of the Stack Overflow dataset allow analysis and give researchers access to the most current data.", "citations": [2]}
+{"claim_id": "q03-c08", "question_id": "q03", "sentence": 4, "claim": "Stack Overflow lets users interact by voting on posts.", "citations": [4]}
+{"claim_id": "q03-c09", "question_id": "q03", "sentence": 4, "claim": "Voting on Stack Overflow posts can help identify the most relevant and useful answers.", "citations": [4]}
+{"claim_id": "q03-c10", "question_id": "q03", "sentence": 5, "claim": "Community voting enhances the quality of the information on Stack Overflow.", "citations": [6]}
+{"claim_id": "q03-c11", "question_id": "q03", "sentence": 5, "claim": "Community voting makes Stack Overflow a valuable resource for research and development in software solutions.", "citations": [6]}
+{"claim_id": "q05-c01", "question_id": "q05", "sentence": 3, "claim": "The pointwise approach to learning to rank considers individual data points.", "citations": [5]}
+{"claim_id": "q05-c02", "question_id": "q05", "sentence": 3, "claim": "The pairwise approach compares two items at a time to determine which one is better.", "citations": [5]}
+{"claim_id": "q05-c03", "question_id": "q05", "sentence": 4, "claim": "The authors tried changing their approach from pointwise to pairwise or listwise and did not achieve good results.", "citations": [1]}
+{"claim_id": "q05-c04", "question_id": "q05", "sentence": 4, "claim": "The poor results of moving to pairwise or listwise were due to high dimensionality in the authors' dataset.", "citations": [1]}
+{"claim_id": "q06-c01", "question_id": "q06", "sentence": 1, "claim": "The hybrid LTR system handles feature extraction from Stack Overflow posts with a learning-to-rank model that incorporates various types of features.", "citations": []}
+{"claim_id": "q06-c02", "question_id": "q06", "sentence": 2, "claim": "The hybrid LTR system extracts four kinds of features: statistical, textual, context and popularity features.", "citations": []}
+{"claim_id": "q06-c03", "question_id": "q06", "sentence": 3, "claim": "These features are essential for enabling real-time ranking of solutions for recommendation.", "citations": [1]}
+{"claim_id": "q06-c04", "question_id": "q06", "sentence": 4, "claim": "After the initial selection of the N best answers, the answers are passed to the kernel of the model.", "citations": [2]}
+{"claim_id": "q06-c05", "question_id": "q06", "sentence": 4, "claim": "In the kernel, the answers are re-ranked by a score based on features extracted from the Stack Overflow dataset.", "citations": [2]}
+{"claim_id": "q06-c06", "question_id": "q06", "sentence": 5, "claim": "The architecture integrates these features into a unified schema to improve the recommendation of bug solutions.", "citations": []}
+{"claim_id": "q07-c01", "question_id": "q07", "sentence": 2, "claim": "Discounted Cumulative Gain (DCG) is a measure of ranking quality that assesses the usefulness or gain of a document based on its position in the results list.", "citations": [2]}
+{"claim_id": "q07-c02", "question_id": "q07", "sentence": 2, "claim": "DCG accumulates gains from the top to the bottom of the results list, discounting lower-ranked results.", "citations": [2]}
+{"claim_id": "q07-c03", "question_id": "q07", "sentence": 3, "claim": "Many evaluation metrics have been proposed for model performance evaluation.", "citations": [1]}
+{"claim_id": "q07-c04", "question_id": "q07", "sentence": 3, "claim": "Ranking metrics are unique in being suited to tasks concerned with minimizing errors in higher-ranked positions.", "citations": [1]}
+{"claim_id": "q08-c01", "question_id": "q08", "sentence": 1, "claim": "LLMs handle refusal by using categorical refusal tokens.", "citations": []}
+{"claim_id": "q08-c02", "question_id": "q08", "sentence": 1, "claim": "The categorical refusal tokens are generated by a fine-tuned model called REFUSE-LLAMA.", "citations": []}
+{"claim_id": "q08-c03", "question_id": "q08", "sentence": 2, "claim": "REFUSE-LLAMA can produce either a response token or a category-specific refusal token before delivering a message.", "citations": [3, 5]}
+{"claim_id": "q08-c04", "question_id": "q08", "sentence": 2, "claim": "Category-specific refusal tokens make it possible to differentiate between types of refusals.", "citations": [3, 5]}
+{"claim_id": "q08-c05", "question_id": "q08", "sentence": 3, "claim": "Refusal behavior is evaluated with an LLM-as-a-judge, LLAMA 3.3 70B INSTRUCT.", "citations": [1]}
+{"claim_id": "q08-c06", "question_id": "q08", "sentence": 3, "claim": "The LLM judge counts the number of refusals in assistant responses.", "citations": [1]}
+{"claim_id": "q08-c07", "question_id": "q08", "sentence": 4, "claim": "The labeling of refusals is corroborated by human annotators who follow the same criteria as the LLM judge.", "citations": [2]}
+{"claim_id": "q09-c01", "question_id": "q09", "sentence": 1, "claim": "Context embeddings play a significant role in improving answer ranking on Q&A platforms by leveraging the social context in crowdsourced Q&A data such as Stack Overflow.", "citations": []}
+{"claim_id": "q09-c02", "question_id": "q09", "sentence": 2, "claim": "The proposed model uses deep learning to build a learning-to-rank model that incorporates context embeddings to recommend solutions to software bugs.", "citations": []}
+{"claim_id": "q09-c03", "question_id": "q09", "sentence": 3, "claim": "The approach uses text mining, natural language processing and recommendation algorithms to extract and evaluate relevant information from the Q&A data.", "citations": [1]}
+{"claim_id": "q09-c04", "question_id": "q09", "sentence": 3, "claim": "This processing of the Q&A data enhances the ranking of answers based on their contextual relevance.", "citations": [1]}
+{"claim_id": "q10-c01", "question_id": "q10", "sentence": 1, "claim": "The unified LTR framework incorporates clicks, add-to-carts and purchases by treating them as engagement features within a channel-aware ranking model.", "citations": []}
+{"claim_id": "q10-c02", "question_id": "q10", "sentence": 2, "claim": "The channel-aware ranking model jointly optimizes multiple business objectives, including clicks, add-to-carts and purchases.", "citations": []}
+{"claim_id": "q10-c03", "question_id": "q10", "sentence": 2, "claim": "The channel-aware ranking model also considers channel-specific objectives.", "citations": []}
+{"claim_id": "q10-c04", "question_id": "q10", "sentence": 3, "claim": "The framework dynamically captures short-term intent shifts by incorporating recent user behavioral signals.", "citations": [1, 2, 3]}
+{"claim_id": "q10-c05", "question_id": "q10", "sentence": 3, "claim": "Recent user behavioral signals are critical for improving conversion rates in multi-channel ranking.", "citations": [1, 2, 3]}
+{"claim_id": "q10-c06", "question_id": "q10", "sentence": 4, "claim": "The framework uses a weighted formulation to combine the engagement features.", "citations": [4]}
+{"claim_id": "q10-c07", "question_id": "q10", "sentence": 4, "claim": "The weighted formulation allows distinct aggregation and temporal decay to capture short-term user interactions.", "citations": [4]}
+{"claim_id": "q10-c08", "question_id": "q10", "sentence": 5, "claim": "The framework's experiments used large-scale user interaction logs that included the behavioral signals.", "citations": [6]}
+{"claim_id": "q10-c09", "question_id": "q10", "sentence": 5, "claim": "Using these logs ensures that the model is trained on relevant and recent data.", "citations": [6]}
+{"claim_id": "q11-c01", "question_id": "q11", "sentence": 1, "claim": "SuperLocalMemory's four-layer architecture enhances memory retrieval progressively by adding capabilities at each layer without replacing the lower layers.", "citations": []}
+{"claim_id": "q11-c02", "question_id": "q11", "sentence": 2, "claim": "If any layer fails, the system degrades gracefully to the next available layer, ensuring continued functionality.", "citations": []}
+{"claim_id": "q11-c03", "question_id": "q11", "sentence": 4, "claim": "SuperLocalMemory's architecture eliminates cloud dependencies.", "citations": [1, 3]}
+{"claim_id": "q11-c04", "question_id": "q11", "sentence": 4, "claim": "SuperLocalMemory uses Bayesian trust scoring to personalize memory retrieval.", "citations": [1, 3]}
+{"claim_id": "q13-c01", "question_id": "q13", "sentence": 2, "claim": "Matryoshka Representation Learning is applied in both training stages of F2LLM-v2.", "citations": [2]}
+{"claim_id": "q13-c02", "question_id": "q13", "sentence": 2, "claim": "F2LLM-v2 uses a minimum matryoshka dimension of 8.", "citations": [2]}
+{"claim_id": "q13-c03", "question_id": "q13", "sentence": 3, "claim": "MRL is integrated into a two-stage training pipeline together with model pruning and knowledge distillation.", "citations": [4]}
+{"claim_id": "q13-c04", "question_id": "q13", "sentence": 3, "claim": "Integrating MRL with pruning and distillation enhances the model's performance, particularly in resource-constrained environments.", "citations": [4]}
+{"claim_id": "q14-c01", "question_id": "q14", "sentence": 1, "claim": "SuperLocalMemory defends against sleeper agent attacks with a Bayesian trust scoring framework that monitors agent behavior and tracks memory provenance.", "citations": []}
+{"claim_id": "q14-c02", "question_id": "q14", "sentence": 2, "claim": "In the sleeper agent scenario, an agent first behaves normally and accumulates positive trust signals, then begins to inject contradictory content.", "citations": []}
+{"claim_id": "q14-c03", "question_id": "q14", "sentence": 3, "claim": "The system uses a decay factor so that early good behavior stabilizes the trust score.", "citations": []}
+{"claim_id": "q14-c04", "question_id": "q14", "sentence": 4, "claim": "As negative signals from the poisoning phase accumulate, they gradually overcome the established baseline of trust.", "citations": []}
+{"claim_id": "q14-c05", "question_id": "q14", "sentence": 5, "claim": "In the evaluation, trust degrades by 72% when a sleeper agent switches from normal behavior to injecting harmful content.", "citations": []}
+{"claim_id": "q14-c06", "question_id": "q14", "sentence": 6, "claim": "During the sleeper agent's transition the trust score drops from 0.902 to 0.249.", "citations": [8, 10]}
+{"claim_id": "q14-c07", "question_id": "q14", "sentence": 6, "claim": "The drop in trust score indicates that the Bayesian model is effective at detecting and responding to sleeper agent attacks.", "citations": [8, 10]}
+{"claim_id": "q14-c08", "question_id": "q14", "sentence": 7, "claim": "SuperLocalMemory defends against persistent memory poisoning by blocking agents with low trust scores from performing write and delete operations.", "citations": [9]}
+{"claim_id": "q17-c01", "question_id": "q17", "sentence": 1, "claim": "NDCG evaluates the quality of ranked results by the relevance of items, distinguishing high-relevance from low-relevance items within the same topic.", "citations": []}
+{"claim_id": "q17-c02", "question_id": "q17", "sentence": 2, "claim": "NDCG gives a more nuanced assessment of ranking quality than MRR.", "citations": [1]}
+{"claim_id": "q17-c03", "question_id": "q17", "sentence": 2, "claim": "MRR treats all correct-topic results equally, without regard to their relevance levels.", "citations": [1]}
+{"claim_id": "q17-c04", "question_id": "q17", "sentence": 3, "claim": "NDCG is a better metric than MRR for within-topic ranking quality because it accounts for the graded relevance of results.", "citations": []}
+{"claim_id": "q17-c05", "question_id": "q17", "sentence": 4, "claim": "NDCG can reflect whether the most relevant memories are ranked higher than less relevant ones.", "citations": [1]}
+{"claim_id": "q17-c06", "question_id": "q17", "sentence": 5, "claim": "MRR focuses solely on whether the first relevant result appears at rank 1.", "citations": []}
+{"claim_id": "q18-c01", "question_id": "q18", "sentence": 1, "claim": "SuperLocalMemory's adaptive re-ranking layer improves NDCG@5 from 0.441 to 0.900.", "citations": []}
+{"claim_id": "q18-c02", "question_id": "q18", "sentence": 1, "claim": "The adaptive re-ranking layer is a rule-based re-ranking system that uses over 20 feedback signals.", "citations": []}
+{"claim_id": "q18-c03", "question_id": "q18", "sentence": 2, "claim": "The adaptive learning layer improves ranking without degrading topic-level accuracy: MRR stays at 0.90.", "citations": []}
+{"claim_id": "q18-c04", "question_id": "q18", "sentence": 3, "claim": "The NDCG@5 improvement from the adaptive layer is a 104% increase.", "citations": [1, 3]}
+{"claim_id": "q18-c05", "question_id": "q18", "sentence": 3, "claim": "The adaptive re-ranking layer adds only 20 milliseconds of latency.", "citations": [1, 3]}
+{"claim_id": "q18-c06", "question_id": "q18", "sentence": 4, "claim": "The re-ranking process involves behavioral analysis and re-ranking.", "citations": [6]}
+{"claim_id": "q19-c01", "question_id": "q19", "sentence": 1, "claim": "The cold-start problem in personalized ranking is the challenge of providing personalized rankings when there is insufficient user data or feedback.", "citations": []}
+{"claim_id": "q19-c02", "question_id": "q19", "sentence": 2, "claim": "The cold-start problem often arises with a new user or a newly deployed system, where the behavioral signals used to tailor the experience are lacking.", "citations": []}
+{"claim_id": "q19-c03", "question_id": "q19", "sentence": 3, "claim": "Synthetic bootstrapping can help mitigate the cold-start problem by generating training data from existing memory patterns.", "citations": []}
+{"claim_id": "q19-c04", "question_id": "q19", "sentence": 4, "claim": "Synthetic bootstrapping lets the system achieve machine-learning-grade personalization from the outset, without real user feedback.", "citations": [3]}
+{"claim_id": "q19-c05", "question_id": "q19", "sentence": 4, "claim": "Synthetic bootstrapping reduces the performance degradation that typically accompanies cold-start scenarios.", "citations": [3]}
+{"claim_id": "q19-c06", "question_id": "q19", "sentence": 5, "claim": "Synthetic bootstrapping cannot fully substitute for genuine behavioral signals.", "citations": [1]}
+{"claim_id": "q19-c07", "question_id": "q19", "sentence": 5, "claim": "Genuine behavioral signals are necessary for effective learning in later phases.", "citations": [1]}
+{"claim_id": "q20-c01", "question_id": "q20", "sentence": 1, "claim": "The unified LTR framework handles candidates from multiple heterogeneous retrieval channels by integrating them into a single re-ranking model.", "citations": []}
+{"claim_id": "q20-c02", "question_id": "q20", "sentence": 2, "claim": "The single re-ranking model captures query-dependent channel utility and cross-channel interactions.", "citations": []}
+{"claim_id": "q20-c03", "question_id": "q20", "sentence": 2, "claim": "The single re-ranking model operates under strict production latency constraints.", "citations": []}
+{"claim_id": "q20-c04", "question_id": "q20", "sentence": 3, "claim": "The framework jointly optimizes multiple business objectives, including clicks, add-to-carts and purchases.", "citations": [3, 6, 7]}
+{"claim_id": "q20-c05", "question_id": "q20", "sentence": 3, "claim": "The framework incorporates channel-specific objectives and recent user behavioral signals to improve conversion rates in multi-channel ranking.", "citations": [3, 6, 7]}
+{"claim_id": "q20-c06", "question_id": "q20", "sentence": 4, "claim": "The framework addresses the challenges posed by optimizing retrieval channels independently.", "citations": []}
+{"claim_id": "q20-c07", "question_id": "q20", "sentence": 4, "claim": "Independently optimized channels can generate candidates with differing score distributions and biases.", "citations": []}
+{"claim_id": "q20-c08", "question_id": "q20", "sentence": 5, "claim": "By treating channel information as a signal in the unified ranking framework, the framework adjusts dynamically to short-term intent shifts that influence channel utility and conversion likelihood.", "citations": [4, 7]}
+{"claim_id": "q20-c09", "question_id": "q20", "sentence": 6, "claim": "The unified LTR framework merges candidates from diverse retrieval channels into one ranked list optimized for user satisfaction and business goals.", "citations": [5, 8]}
+{"claim_id": "q21-c01", "question_id": "q21", "sentence": 1, "claim": "Categorical steering vectors are directional vectors extracted from residual-stream activations in the context of refusal token fine-tuning.", "citations": []}
+{"claim_id": "q21-c02", "question_id": "q21", "sentence": 2, "claim": "Categorical steering vectors are designed to steer the model's responses toward or away from specific types of refusal during inference.", "citations": []}
+{"claim_id": "q21-c03", "question_id": "q21", "sentence": 3, "claim": "The vectors are constructed by using categorical refusal tokens to extract multiple category-specific steering vectors from the residual-stream activations.", "citations": []}
+{"claim_id": "q21-c04", "question_id": "q21", "sentence": 4, "claim": "Fine-tuning the refusal tokens improves the category structure of the residual stream, giving better-separated activation groupings that align with the refusal taxonomy.", "citations": []}
+{"claim_id": "q21-c05", "question_id": "q21", "sentence": 5, "claim": "The better-separated activation groupings make it easier to extract the categorical steering directions.", "citations": [3, 4]}
+{"claim_id": "q21-c06", "question_id": "q21", "sentence": 6, "claim": "A lightweight probe determines at inference time, from residual-stream activations at an optimal layer, whether a response should be steered toward or away from refusal.", "citations": [6]}
+{"claim_id": "q21-c07", "question_id": "q21", "sentence": 7, "claim": "The categorical steering vectors are normalized to unit length in preparation for steering.", "citations": [8]}
+{"claim_id": "q21-c08", "question_id": "q21", "sentence": 8, "claim": "The probe that guides the steering direction at inference is a linear probe.", "citations": []}
+{"claim_id": "q22-c01", "question_id": "q22", "sentence": 1, "claim": "The hybrid LTR context embedding architecture uses Gradient Boosted Decision Trees (GBDT).", "citations": []}
+{"claim_id": "q22-c02", "question_id": "q22", "sentence": 1, "claim": "GBDT performs strongly on structured and heterogeneous feature sets and captures non-linear feature interactions.", "citations": []}
+{"claim_id": "q22-c03", "question_id": "q22", "sentence": 2, "claim": "GBDT is preferred over deep neural models in production because it remains competitive under realistic latency and resource constraints.", "citations": [1, 2]}
+{"claim_id": "q22-c04", "question_id": "q22", "sentence": 2, "claim": "GBDT is suitable for large-scale production search systems where computational efficiency is crucial.", "citations": [1, 2]}
+{"claim_id": "q22-c05", "question_id": "q22", "sentence": 4, "claim": "The hybrid LTR context embedding architecture uses deep learning techniques.", "citations": [3]}
+{"claim_id": "q23-c01", "question_id": "q23", "sentence": 1, "claim": "The FTS5 full-text search engine is a component of SuperLocalMemory that uses tokenization and optional TF-IDF vectorization to search text efficiently.", "citations": []}
+{"claim_id": "q23-c02", "question_id": "q23", "sentence": 2, "claim": "FTS5 is the foundation of the memory stack: Layer 1, the Storage Engine.", "citations": []}
+{"claim_id": "q23-c03", "question_id": "q23", "sentence": 3, "claim": "The FTS5 engine retrieves memory records based on their content, tags and importance scores.", "citations": [2]}
+{"claim_id": "q23-c04", "question_id": "q23", "sentence": 4, "claim": "The FTS5 engine as base retrieval layer achieves a Mean Reciprocal Rank of 0.90.", "citations": []}
+{"claim_id": "q23-c05", "question_id": "q23", "sentence": 4, "claim": "An MRR of 0.90 means the first relevant result is at rank 1 for 90% of queries.", "citations": []}
+{"claim_id": "q23-c06", "question_id": "q23", "sentence": 5, "claim": "The FTS5 engine is highly effective at returning relevant results quickly.", "citations": []}
+{"claim_id": "q23-c07", "question_id": "q23", "sentence": 6, "claim": "Layers 3 and 4 provide structural enrichment.", "citations": []}
+{"claim_id": "q23-c08", "question_id": "q23", "sentence": 6, "claim": "Layers 3 and 4 do not improve MRR because they do not alter the search ranking algorithm.", "citations": []}
+{"claim_id": "q23-c09", "question_id": "q23", "sentence": 7, "claim": "Layers 3 and 4 contribute to NDCG.", "citations": [1]}
+{"claim_id": "q23-c10", "question_id": "q23", "sentence": 7, "claim": "NDCG assesses relevance more granularly by distinguishing high-relevance from low-relevance memories within the same topic.", "citations": [1]}
+{"claim_id": "q24-c01", "question_id": "q24", "sentence": 1, "claim": "F2LLM-v2 is trained on a corpus of 60 million samples spanning 282 natural languages and over 40 programming languages.", "citations": []}
+{"claim_id": "q24-c02", "question_id": "q24", "sentence": 2, "claim": "The F2LLM-v2 training corpus is curated from publicly available resources.", "citations": [1, 2, 3]}
+{"claim_id": "q24-c03", "question_id": "q24", "sentence": 2, "claim": "The F2LLM-v2 corpus emphasizes real-world data availability rather than optimizing for specific benchmarks.", "citations": [1, 2, 3]}
+{"claim_id": "q24-c04", "question_id": "q24", "sentence": 2, "claim": "This data curation helps address language imbalances and fosters linguistic inclusivity.", "citations": [1, 2, 3]}
+{"claim_id": "q24-c05", "question_id": "q24", "sentence": 3, "claim": "The two-stage training pipeline combines LLM-based embedding training with matryoshka learning, model pruning and knowledge distillation.", "citations": []}
+{"claim_id": "q25-c01", "question_id": "q25", "sentence": 2, "claim": "SuperLocalMemory is a local-first memory system that operates entirely locally, without relying on cloud infrastructure.", "citations": []}
+{"claim_id": "q25-c02", "question_id": "q25", "sentence": 3, "claim": "Operating locally eliminates the centralized attack surfaces inherent in cloud-based systems.", "citations": [4, 6]}
+{"claim_id": "q25-c03", "question_id": "q25", "sentence": 3, "claim": "In cloud-based memory systems, compromised memories can affect multiple users.", "citations": [4, 6]}
+{"claim_id": "q25-c04", "question_id": "q25", "sentence": 4, "claim": "Mem0 and Zep have cloud-default architectures.", "citations": [3]}
+{"claim_id": "q25-c05", "question_id": "q25", "sentence": 4, "claim": "Cloud-default architectures can expose users to risks from multi-tenant storage and data in transit.", "citations": [3]}
+{"claim_id": "q25-c06", "question_id": "q25", "sentence": 5, "claim": "SuperLocalMemory has a Bayesian trust scoring mechanism that helps defend against memory poisoning (OWASP ASI06).", "citations": [4, 9]}
+{"claim_id": "q25-c07", "question_id": "q25", "sentence": 6, "claim": "Bayesian trust scoring is absent in A-MEM.", "citations": [1]}
+{"claim_id": "q25-c08", "question_id": "q25", "sentence": 6, "claim": "A-MEM requires LLM calls for memory operations, which can compromise privacy.", "citations": [1]}
+{"claim_id": "q25-c09", "question_id": "q25", "sentence": 7, "claim": "SuperLocalMemory's local-first approach keeps user data private and not exposed to external threats that can occur in cloud environments.", "citations": [5]}
+{"claim_id": "q25-c10", "question_id": "q25", "sentence": 8, "claim": "SuperLocalMemory provides better privacy and security than cloud-based systems like Mem0 and Zep.", "citations": []}

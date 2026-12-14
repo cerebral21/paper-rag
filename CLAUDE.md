@@ -12,7 +12,7 @@
   - Linux CPU scores sometimes differ from Windows by 0.0001 (cause not established).
   - **No OpenAI call made yet. Spent: $0.** The `batch_query.py` dry run estimates at most $0.0168. Show the owner the estimate and wait before any `--confirm` run.
 - **Step C (RRF dedup key): done, merged to main.** Keyed on `chunk_id`; no `full` result or metric changed (KNOWN_ISSUES #1, `eval/rrf_fix/before_after.md`). The judged pool predates the fix, so don't rebuild it over the committed files.
-- **Phase 4 (answer-level evaluation of `results_25_final/`): in progress.** Definitions and threshold are in `eval/answers/README.md`. No regeneration, no OpenAI calls.
+- **Phase 4 (answer-level evaluation of `results_25_final/`): in progress.** Definitions and threshold are in `eval/answers/README.md` (frozen). No regeneration, no OpenAI calls. 138 claims extracted and LLM-labelled; the 40-claim sample is drawn. **Waiting for the owner:** `python scripts/review_claims.py`, then `python scripts/answer_metrics.py`, then a README subsection. Do not show the owner any LLM label or label count before that.
 - **Cadence (from 2026-12-14):** no PRs for routine work; merge locally with `--no-ff` and push to `main`. All hard rules still apply.
 - **Next phase (not started):** a public demo on Hugging Face Spaces, either retrieval-only or with a spend cap.
 
