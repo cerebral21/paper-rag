@@ -3,7 +3,10 @@
     python scripts/review_claims.py
 
 Shows each of the 40 sampled claims with its question and the retrieved
-passages (cited ones last, next to the claim). It does not show the LLM's label or reason. Then
+passages (cited ones last, next to the claim). Citations follow amendment 1 in
+eval/answers/README.md. A claim labelled before the amendment is not labelled
+again: if it was labelled supported, you are first asked one extra question
+about it, whether the cited passages alone support it. It does not show the LLM's label or reason. Then
 asks the yes/no item for each partial question. Do not open
 eval/answers/claim_labels.csv or partial_coverage.csv before finishing: both
 hold the LLM's labels.
@@ -26,8 +29,10 @@ import textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from src.answers import (CITED, COVERAGE_FIELDS, LABEL_FIELDS, OTHER, UNSUPPORTED,  # noqa: E402
-                         read_answers, read_csv, read_jsonl, read_passages, write_csv)
+from src.answers import (CITED, COVERAGE_FIELDS, HUMAN_AMENDED_FIELDS,  # noqa: E402
+                         LABEL_FIELDS, LABELLED_BEFORE_AMENDMENT, OTHER, UNSUPPORTED,
+                         amended_view, changed_by_amendment, read_answers, read_csv,
+                         read_jsonl, read_passages, write_csv)
 
 DIR = "eval/answers"
 KEYS = {"c": CITED, "o": OTHER, "n": UNSUPPORTED}
@@ -58,6 +63,35 @@ def clear(args):
         print("\033[2J\033[H", end="")
 
 
+def needs_extra(claim, row):
+    """An earlier label that amendment 1 leaves undetermined between cited and other."""
+    return (claim["claim_id"] in LABELLED_BEFORE_AMENDMENT and changed_by_amendment(claim)
+            and row["human_label"] not in ("", UNSUPPORTED))
+
+
+def ask_extra(args, order, claims, rows, passages, questions, path):
+    by_id = {r["claim_id"]: r for r in rows}
+    done = read_csv(path, HUMAN_AMENDED_FIELDS) if os.path.exists(path) else []
+    have = {r["claim_id"] for r in done}
+    todo = [c for c in order if needs_extra(claims[c], by_id[c]) and c not in have]
+    for k, cid in enumerate(todo):
+        claim = amended_view([claims[cid]])[0]
+        q = claim["question_id"]
+        while True:
+            show_claim(args, order.index(cid), len(order), claim, questions[q], passages[q], "")
+            print(f"\nEXTRA QUESTION {k + 1} of {len(todo)}: you labelled this claim earlier, "
+                  f"when it showed no citation. Your label stays.\nDo the CITED passages, "
+                  f"alone, support the whole claim?")
+            s = ask("y/n   q = quit: ").lower()
+            if s == "q":
+                return False
+            if s in ("y", "n"):
+                break
+        done.append({"claim_id": cid, "human_cited": "yes" if s == "y" else "no"})
+        write_csv(path, HUMAN_AMENDED_FIELDS, done)
+    return True
+
+
 def show_claim(args, i, n, claim, question, passages, previous):
     clear(args)
     print(RUBRIC)
@@ -79,8 +113,10 @@ def label_claims(args, order, claims, rows, passages, questions, path):
     n = len(order)
     by_id = {r["claim_id"]: r for r in rows}
     i = next((k for k, c in enumerate(order) if not by_id[c]["human_label"]), n)
+    # "b" must not reopen a label given before the amendment.
+    floor = max((k + 1 for k, c in enumerate(order) if c in LABELLED_BEFORE_AMENDMENT), default=0)
     while 0 <= i < n:
-        claim, row = claims[order[i]], by_id[order[i]]
+        claim, row = amended_view([claims[order[i]]])[0], by_id[order[i]]
         q = claim["question_id"]
         show_claim(args, i, n, claim, questions[q], passages[q], row["human_label"])
         options = "c/o/n" if claim["citations"] else "o/n"
@@ -88,7 +124,7 @@ def label_claims(args, order, claims, rows, passages, questions, path):
         if s.lower() == "q":
             return False
         if s.lower() == "b":
-            i = max(0, i - 1)
+            i = max(floor, i - 1)
             continue
         label, note = parse_key(s, bool(claim["citations"]))
         if label is None:
@@ -146,8 +182,10 @@ def main():
                                                key=lambda r: int(r["review_order"]))]
     rows = read_csv(f"{DIR}/claim_labels.csv", LABEL_FIELDS)
     cov = read_csv(f"{DIR}/partial_coverage.csv", COVERAGE_FIELDS)
-    done = (label_claims(args, order, claims, rows, passages, questions,
-                         f"{DIR}/claim_labels.csv")
+    done = (ask_extra(args, order, claims, rows, passages, questions,
+                      f"{DIR}/human_amended.csv")
+            and label_claims(args, order, claims, rows, passages, questions,
+                             f"{DIR}/claim_labels.csv")
             and label_coverage(args, cov, answers, questions, f"{DIR}/partial_coverage.csv"))
     print("All done. Next: python scripts/answer_metrics.py" if done
           else "Saved. Rerun to resume.")

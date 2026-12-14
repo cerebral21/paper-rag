@@ -6,10 +6,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from answer_metrics import agreement, final_labels, flip_estimate, passes  # noqa: E402
-from review_claims import parse_key  # noqa: E402
+from review_claims import needs_extra, parse_key  # noqa: E402
 
-from src.answers import (CITED, OTHER, UNSUPPORTED, allocate, build_claims,  # noqa: E402
-                         citations, claim_metrics, draw_sample, fully_grounded,
+from src.answers import (CITED, LABELLED_BEFORE_AMENDMENT, OTHER, UNSUPPORTED,  # noqa: E402
+                         allocate, build_claims, citations, claim_metrics, draw_sample,
+                         fully_grounded, human_under_both, llm_amended, paragraph_citations,
                          read_answers, read_jsonl, read_passages, split_sentences)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -134,3 +135,41 @@ def test_review_keys():
     assert parse_key("c", False) == (None, None)
     assert parse_key("n not there", False) == (UNSUPPORTED, "not there")
     assert parse_key("x", True) == (None, None)
+
+
+# ---- amendment 1: paragraph-level citations
+
+def test_paragraph_rule_reaches_back_to_the_previous_marker_only():
+    text = "A. B [Passage 1]. C. D [Passage 2]. E.\n- F."
+    assert paragraph_citations(text) == [[1], [1], [2], [2], [], []]
+
+
+def amended(registered, new):
+    return {"claim_id": "x", "citations": registered, "citations_amended": new}
+
+
+def test_amendment_never_changes_supported_versus_not():
+    changed = amended([], [1])
+    assert llm_amended(changed, UNSUPPORTED, {"x": "yes"}) == UNSUPPORTED
+    assert llm_amended(changed, OTHER, {"x": "yes"}) == CITED
+    assert llm_amended(changed, OTHER, {"x": "no"}) == OTHER
+    assert llm_amended(amended([1], [1]), CITED, {}) == CITED
+
+
+def test_human_label_under_both_rules():
+    changed = amended([], [1])
+    # labelled after the amendment: "cited" cannot count under the registered rule
+    assert human_under_both(changed, CITED, False, {}) == (OTHER, CITED)
+    assert human_under_both(changed, OTHER, False, {}) == (OTHER, OTHER)
+    # labelled before it: the extra answer decides the amended label only
+    assert human_under_both(changed, OTHER, True, {"x": "yes"}) == (OTHER, CITED)
+    assert human_under_both(changed, UNSUPPORTED, True, {}) == (UNSUPPORTED, UNSUPPORTED)
+    assert human_under_both(amended([2], [2]), CITED, False, {}) == (CITED, CITED)
+
+
+def test_extra_question_only_for_an_earlier_supported_label():
+    claim = {**amended([], [1]), "claim_id": LABELLED_BEFORE_AMENDMENT[0]}
+    assert needs_extra(claim, {"human_label": OTHER})
+    assert not needs_extra(claim, {"human_label": UNSUPPORTED})
+    assert not needs_extra(claim, {"human_label": ""})
+    assert not needs_extra({**claim, "claim_id": "q99-c01"}, {"human_label": OTHER})

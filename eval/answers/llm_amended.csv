@@ -1,0 +1,44 @@
+claim_id,llm_cited,llm_reason
+q01-c01,yes,The passages describe Leiden community detection as part of knowledge graph construction.
+q01-c02,yes,The text states the Leiden algorithm consistently identifies top-level communities.
+q01-c03,yes,The text states Leiden community detection produces hierarchical subclustering to depth 3.
+q01-c05,no,The passage says nothing about what normal knowledge graphs do or do not use.
+q01-c06,no,The passage does not describe how normal knowledge graphs are organised.
+q02-c01,yes,The passage states LambdaMART is widely adopted in industrial ranking systems for these two reasons.
+q03-c01,yes,"The passage says Stack Overflow has a large, crowdsourced collection and knowledge base."
+q03-c02,yes,The passage calls it a knowledge base for these groups and discusses helping users find information for specific problems.
+q06-c01,yes,The passage says the learning-to-rank model is based on extracting several kinds of features.
+q06-c02,yes,"The passage lists statistical, textual, context and popularity features."
+q08-c01,no,"The text describes refusal tokens in a specific fine-tuned model, not how LLMs handle refusal in general."
+q08-c02,yes,The passage says the fine-tuned REFUSE-LLAMA generates category-specific refusal tokens.
+q09-c01,no,The passage does not state that context embeddings significantly improve answer ranking.
+q09-c02,yes,The passage says deep learning builds a learning-to-rank model using social context embedding to recommend bug solutions.
+q10-c01,no,"The text treats clicks, add-to-carts and purchases as optimisation objectives, not as engagement features."
+q10-c02,yes,The passages state the unified channel-aware framework jointly optimises these objectives.
+q10-c03,yes,The passages state channel-specific objectives are incorporated.
+q14-c05,yes,"The passage reports 72.4% trust degradation when the agent switches to injecting contradictory, poisoning content."
+q17-c01,yes,The passage says NDCG distinguishes high-relevance from low-relevance results within the same topic.
+q17-c04,yes,The passage contrasts MRR treating correct-topic results equally with NDCG distinguishing relevance levels.
+q18-c01,yes,The passage states NDCG@5 improves from 0.441 to 0.900.
+q18-c02,yes,The passage describes rule-based re-ranking with 20+ feedback signals.
+q18-c03,yes,The passage says MRR is maintained at 0.90 while within-topic ranking improves.
+q19-c03,yes,The passage says synthetic bootstrap generates training data from memory patterns to avoid cold-start degradation.
+q20-c01,yes,The passage says heterogeneous retrieval sources are integrated into a single re-ranking model.
+q20-c02,yes,The passage says the approach captures query-dependent channel utility and cross-channel interactions.
+q20-c03,yes,The passage says it operates under strict production latency constraints.
+q20-c06,yes,The passages raise the problem of independently optimised channels and present the unified framework as the alternative.
+q20-c07,yes,The passage says independently optimised channels produce candidates with heterogeneous score distributions and bias.
+q21-c03,yes,The passage states categorical refusal tokens are used to extract category-specific steering vectors from residual-stream activations.
+q21-c04,no,"The text only says the shifts suggest this effect, while the claim states it as established."
+q22-c01,no,The passages come from the unified LTR paper and do not say the hybrid context embedding architecture uses GBDT.
+q22-c02,yes,The passage states these strengths of GBDT.
+q23-c01,no,The passage does not say the search is efficient and lists TF-IDF as a separate scikit-learn option.
+q23-c02,yes,"The passage names SQLite with FTS5 as the foundation in Layer 1, the Storage Engine."
+q23-c04,yes,The passage states core FTS5 retrieval achieves MRR 0.90.
+q23-c05,yes,The passage glosses MRR 0.90 as first relevant result at rank 1 for 90% of queries.
+q23-c06,no,The passage gives ranking accuracy but says nothing about speed.
+q23-c07,yes,The passage says the Graph and Pattern layers (3 and 4) provide structural enrichment.
+q23-c08,yes,The passage says they do not improve MRR and do not modify the search ranking algorithm.
+q24-c01,yes,The passages state 60 million samples spanning 282 natural and over 40 programming languages.
+q24-c05,no,"The text says the two-stage pipeline is integrated with these techniques, not that the pipeline consists of them."
+q25-c01,yes,"The passage calls it local-first, operating without cloud dependencies."

@@ -3,6 +3,8 @@
     python scripts/answer_judge.py export <folder>   # input files for the judge
     python scripts/answer_judge.py import <folder>   # its labels -> eval/answers/*.csv
     python scripts/answer_judge.py sample            # 40 claims for blind labelling
+    python scripts/answer_judge.py export-amended <folder>   # amendment 1: changed claims
+    python scripts/answer_judge.py import-amended <folder>
 
 None of these prints how the labels are distributed: the owner labels blind.
 The judge itself is an isolated subagent run with eval/answers/judge_prompt.md.
@@ -17,12 +19,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from src.answers import (CITED, COVERAGE_FIELDS, LABEL_FIELDS, LABELS,  # noqa: E402
-                         draw_sample, read_answers, read_csv, read_jsonl, read_passages,
-                         write_csv)
+                         LLM_AMENDED_FIELDS, changed_by_amendment, draw_sample, read_answers,
+                         read_csv, read_jsonl, read_passages, write_csv)
 
 DIR = "eval/answers"
 CLAIM_LABELS = f"{DIR}/claim_labels.csv"
 COVERAGE = f"{DIR}/partial_coverage.csv"
+LLM_AMENDED = f"{DIR}/llm_amended.csv"
 SAMPLE = f"{DIR}/human_sample.csv"
 
 
@@ -91,6 +94,48 @@ def import_labels(folder):
     print(f"imported {len(ids)} claim labels and {len(cov)} yes/no labels")
 
 
+def amended_groups():
+    """Changed claims grouped by (question, amended citations)."""
+    groups = {}
+    for c in read_jsonl(f"{DIR}/claims.jsonl"):
+        if changed_by_amendment(c):
+            groups.setdefault((c["question_id"], tuple(c["citations_amended"])), []).append(c)
+    return sorted(groups.items())
+
+
+def export_amended(folder):
+    """One file per group, holding only the passages the group's claims now cite."""
+    passages = read_passages(read_answers())
+    questions = question_types()
+    os.makedirs(os.path.join(folder, "in"), exist_ok=True)
+    os.makedirs(os.path.join(folder, "out"), exist_ok=True)
+    groups = amended_groups()
+    for i, ((q, cited), claims) in enumerate(groups, 1):
+        item = {"question": questions[q]["question"],
+                "passages": [{k: p[k] for k in ("n", "source", "page", "text")}
+                             for p in passages[q] if p["n"] in cited],
+                "claims": [{k: c[k] for k in ("claim_id", "claim")} for c in claims]}
+        with open(os.path.join(folder, "in", f"group_{i:02d}.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump(item, f, ensure_ascii=False, indent=1)
+    print(f"{sum(len(c) for _, c in groups)} claims in {len(groups)} groups -> {folder}/in")
+
+
+def import_amended(folder):
+    groups = amended_groups()
+    out = []
+    for i in range(1, len(groups) + 1):
+        out += read_jsonl(os.path.join(folder, "out", f"group_{i:02d}.jsonl"))
+    ids = sorted(c["claim_id"] for _, claims in groups for c in claims)
+    if sorted(r["claim_id"] for r in out) != ids \
+            or any(r["supported"] not in ("yes", "no") for r in out):
+        sys.exit("ERROR: judge output is incomplete or invalid")
+    write_csv(LLM_AMENDED, LLM_AMENDED_FIELDS,
+              [{"claim_id": r["claim_id"], "llm_cited": r["supported"], "llm_reason": r["reason"]}
+               for r in sorted(out, key=lambda r: r["claim_id"])])
+    print(f"imported {len(out)} amended cited/not-cited judgements")
+
+
 def sample():
     claims = read_jsonl(f"{DIR}/claims.jsonl")
     llm = {r["claim_id"]: r["llm_label"] for r in read_csv(CLAIM_LABELS, LABEL_FIELDS)}
@@ -109,19 +154,19 @@ def sample():
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=["export", "import", "sample"])
+    p.add_argument("step", choices=["export", "import", "sample", "export-amended",
+                                    "import-amended"])
     p.add_argument("folder", nargs="?")
     args = p.parse_args()
     if args.step != "sample" and not args.folder:
         p.error(f"{args.step} needs a folder")
     folder = os.path.abspath(args.folder) if args.folder else None
     os.chdir(ROOT)
-    if args.step == "export":
-        export(folder)
-    elif args.step == "import":
-        import_labels(folder)
-    else:
+    if args.step == "sample":
         sample()
+    else:
+        {"export": export, "import": import_labels, "export-amended": export_amended,
+         "import-amended": import_amended}[args.step](folder)
 
 
 if __name__ == "__main__":

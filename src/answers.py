@@ -48,6 +48,21 @@ def citations(sentence):
     return sorted({int(n) for n in CITATION_RE.findall(sentence)})
 
 
+def paragraph_citations(answer):
+    """Citations per sentence under amendment 1: a marker also covers the earlier
+    sentences of its paragraph (one line), back to the previous marker. Returns a
+    list aligned with split_sentences(answer)."""
+    out = []
+    for line in answer.split("\n"):
+        sentences = split_sentences(line)
+        cover = [citations(s) for s in sentences]
+        for i in range(len(cover) - 2, -1, -1):
+            if not cover[i]:
+                cover[i] = cover[i + 1]
+        out += cover
+    return out
+
+
 def read_answers(results_dir="results_25_final"):
     """{question_id: {"answer": str, "previews": [(source, page, first 300 chars)]}}."""
     out = {}
@@ -103,7 +118,8 @@ def build_claims(answers, segments):
 
     `segments`: {"question_id", "sentence" (1-based), "kind", "claims": [text, ...]}.
     Every sentence of every non-abstaining answer must appear exactly once.
-    Citations are those in the claim's sentence.
+    "citations" are those in the claim's sentence (the registered rule),
+    "citations_amended" those of amendment 1.
     """
     by_key = {}
     for s in segments:
@@ -122,6 +138,7 @@ def build_claims(answers, segments):
             continue
         n_passages = len(answers[qid]["previews"])
         number = 0
+        amended = paragraph_citations(answer)
         for i, sentence in enumerate(split_sentences(answer), 1):
             key = (qid, i)
             if key not in by_key:
@@ -133,11 +150,42 @@ def build_claims(answers, segments):
             for text in by_key[key].get("claims", []):
                 number += 1
                 claims.append({"claim_id": f"{qid}-c{number:02d}", "question_id": qid,
-                               "sentence": i, "claim": text, "citations": cited})
+                               "sentence": i, "claim": text, "citations": cited,
+                               "citations_amended": amended[i - 1]})
     extra = set(by_key) - used
     if extra:
         raise ValueError(f"segments that match no sentence: {sorted(extra)}")
     return claims
+
+
+def changed_by_amendment(claim):
+    return claim["citations_amended"] != claim["citations"]
+
+
+def amended_view(claims):
+    """The claims with amendment 1's citations as "citations"."""
+    return [{**c, "citations": c["citations_amended"]} for c in claims]
+
+
+def llm_amended(claim, label, cited_yes_no):
+    """The LLM label under amendment 1. Supported vs not never changes."""
+    if not changed_by_amendment(claim) or label == UNSUPPORTED:
+        return label
+    return CITED if cited_yes_no[claim["claim_id"]] == "yes" else OTHER
+
+
+def human_under_both(claim, label, labelled_before, extra):
+    """(registered-rule label, amended-rule label) from the owner's human_label.
+
+    A label entered before the amendment was given under the registered rule; one
+    entered after it, under the amended rule. A claim uncited under the
+    registered rule can never be supported_by_cited there.
+    """
+    if not changed_by_amendment(claim) or label == UNSUPPORTED:
+        return label, label
+    if labelled_before:
+        return label, CITED if extra[claim["claim_id"]] == "yes" else OTHER
+    return OTHER if label == CITED else label, label
 
 
 # ------------------------------------------------------------ sampling
@@ -225,6 +273,11 @@ def fully_grounded(claims, labels):
 # ------------------------------------------------------------ labels files
 
 LABEL_FIELDS = ["claim_id", "llm_label", "llm_reason", "human_label", "notes"]
+LLM_AMENDED_FIELDS = ["claim_id", "llm_cited", "llm_reason"]
+HUMAN_AMENDED_FIELDS = ["claim_id", "human_cited"]
+# Claims the owner had labelled when amendment 1 was recorded.
+LABELLED_BEFORE_AMENDMENT = ("q01-c02",)
+
 COVERAGE_FIELDS = ["question_id", "llm_states_missing", "llm_reason", "human_states_missing",
                    "notes"]
 

@@ -170,3 +170,9 @@ against `not_supported`, with its threshold of 0.70.
 `supported_by_cited` against the rest is secondary and reported as such; as
 registered, it decides only whether the citation metrics are described as
 validated.
+
+**Judge run for amendment 1 (2026-12-14).** A new Claude Sonnet 5.5 subagent with
+the second prompt in `judge_prompt.md`, judging all 43 changed claims in 21
+groups. Its shell commands stayed inside its temporary folder. As before, the
+harness may have loaded the project brief into its context. Its answers are in
+`llm_amended.csv`: **do not open it before the blind pass is finished.**
