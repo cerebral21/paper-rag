@@ -22,6 +22,7 @@ rag_env/
 *.zip
 results_*/
 !results_25_final/
+!results_phase5/
 
 # LLM response cache and spend ledger
 .llm_cache/

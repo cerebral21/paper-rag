@@ -26,8 +26,8 @@ def prompt_source(source):
     return posixpath.normpath(path)
 
 
-def build_prompt(query: str, retrieved_docs) -> str:
-    """The exact prompt sent to the LLM for these passages."""
+def build_context(retrieved_docs) -> str:
+    """The passages as they appear in every prompt, numbered from 1."""
     context_parts = []
     for i, (doc, score) in enumerate(retrieved_docs):
         source = prompt_source(doc.metadata.get("source", "Unknown"))
@@ -35,8 +35,12 @@ def build_prompt(query: str, retrieved_docs) -> str:
         context_parts.append(
             f"[Passage {i+1}] (Source: {source}, Page: {page})\n{doc.page_content}"
         )
-    context = "\n\n---\n\n".join(context_parts)
+    return "\n\n---\n\n".join(context_parts)
 
+
+def build_prompt(query: str, retrieved_docs) -> str:
+    """The exact prompt sent to the LLM for these passages."""
+    context = build_context(retrieved_docs)
     prompt = f"""You are a technical documentation assistant. Answer the user's
 question based on the provided context passages below.
 
@@ -63,6 +67,69 @@ Question: {query}
 
 Answer:"""
     return prompt
+
+
+# Phase 5 prompts, as registered in eval/grounding/README.md (a test compares them).
+STRICT_PROMPT = """You are a technical documentation assistant. Answer the user's question using
+only the context passages below.
+
+Rules:
+- Every sentence ends with the citation of the passage or passages that support
+  it, e.g. [Passage 1] or [Passage 1][Passage 3]. Do not write a sentence that
+  no passage supports.
+- State only what the passages say. Do not add background, definitions,
+  explanations, comparisons or judgements of your own, even if you know them to
+  be true.
+- Check what the question takes for granted. If it assumes something that the
+  passages do not show, or that they contradict, say so first, and say what the
+  passages do show.
+- If the passages answer only part of the question, answer that part and then
+  state what is missing: which parts of the question the passages do not cover.
+  A sentence about what is missing needs no citation.
+- If the passages contain nothing that answers any part of the question, reply
+  with exactly: "I don't have enough information in the provided documents to
+  answer this question."
+
+Context:
+{context}
+
+Question: {query}
+
+Answer:"""
+
+VERIFY_PROMPT = """You are checking an answer against the passages it was written from.
+
+Take the answer one sentence at a time and compare each sentence with the
+passage or passages it cites:
+- If the cited passages state or directly imply all of it, keep it as it is.
+- If they support only part of it, rewrite it so that it says only that part.
+- If they do not support it but another passage does, change the citation.
+- Otherwise remove it.
+Do not add information. Keep the [Passage N] citations. Keep sentences that only
+say what the passages do not cover, or that the question assumes something the
+passages do not show, unless a passage shows they are wrong. Reply with the
+revised answer only, with no commentary. If no sentence about the subject is
+left, reply with exactly: "I don't have enough information in the provided
+documents to answer this question."
+
+Context:
+{context}
+
+Question: {query}
+
+Answer to check:
+{answer}
+
+Revised answer:"""
+
+
+def build_strict_prompt(query: str, retrieved_docs) -> str:
+    return STRICT_PROMPT.format(context=build_context(retrieved_docs), query=query)
+
+
+def build_verify_prompt(query: str, retrieved_docs, answer: str) -> str:
+    return VERIFY_PROMPT.format(context=build_context(retrieved_docs), query=query,
+                                answer=answer)
 
 
 @dataclass
