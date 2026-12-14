@@ -1,11 +1,11 @@
 """Which questions' results differ between two sets of run files. No LLM calls.
 
-    python scripts/diff_runs.py eval/runs eval/rrf_fix/runs
+    python scripts/diff_runs.py eval/rrf_fix/before eval/runs
 
-For every run file in the second directory, compares it with the file of the
-same name in the first, question by question: the final list (what the
-configuration returns; for `full`, what reaches the LLM), its top 10 (what the
-labelled pool covers), and the RRF stage.
+For every run file name present in both directories, compares the two,
+question by question: the final list (what the configuration returns; for
+`full`, what reaches the LLM), its top 10 (what the labelled pool covers), and
+the RRF stage.
 """
 import argparse
 import glob
@@ -45,9 +45,10 @@ def main():
     p.add_argument("before_dir")
     p.add_argument("after_dir")
     args = p.parse_args()
-    paths = sorted(glob.glob(os.path.join(args.after_dir, "*.jsonl")))
+    paths = sorted(p for p in glob.glob(os.path.join(args.after_dir, "*.jsonl"))
+                   if os.path.exists(os.path.join(args.before_dir, os.path.basename(p))))
     if not paths:
-        sys.exit(f"ERROR: no run files in {args.after_dir}")
+        sys.exit("ERROR: the two directories have no run file name in common")
     for path in paths:
         name = os.path.basename(path)
         result = diff(load(os.path.join(args.before_dir, name)), load(path))
