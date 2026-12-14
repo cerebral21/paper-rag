@@ -1,0 +1,79 @@
+Query: What are the key differences between SuperLocalMemory and cloud-based memory systems like Mem0 and Zep in terms of privacy and architecture?
+Retrieved 10 passages
+
+--- Passage 1 (score: 4.6840) ---
+Source: data/documents/super_local_memory.pdf, Page: 7
+MCP support in v1.1.2. A-MEM [29] introduces Zettelkasten-style note-linking (NeurIPS 2025).
+Unlike A-MEM, which requires LLM calls for memory operations, SuperLocalMemory operates
+entirely locally with zero inference cost, provides trust scoring against memory poisoning (absent in
+A-MEM), and maint...
+
+--- Passage 2 (score: 4.6651) ---
+Source: data/documents/super_local_memory.pdf, Page: 7
+5.8
+System Comparison
+
+Table 5 compares SuperLocalMemory with published memory systems. SuperLocalMemory re-
+mains the only system combining zero-dependency local-first architecture, Bayesian trust scoring,
+and adaptive local learning without LLM inference. Mem0 [4] now offers local deployment via
+O...
+
+--- Passage 3 (score: 4.3866) ---
+Source: data/documents/super_local_memory.pdf, Page: 1
+Current memory systems are predominantly designed around cloud infrastructure [4, 17]. While
+some now offer local deployment options—Mem0’s OpenMemory MCP provides a local path,
+though it requires Docker, PostgreSQL, and Qdrant—these remain secondary to their cloud-default
+architectures. Cloud-defau...
+
+--- Passage 4 (score: 4.0957) ---
+Source: data/documents/super_local_memory.pdf, Page: 0
+We present SuperLocalMemory, a local-first memory system for multi-agent AI
+that defends against OWASP ASI06 memory poisoning through architectural
+isolation and Bayesian trust scoring, while personalizing retrieval through adaptive
+learning-to-rank—all without cloud dependencies or LLM inference ca...
+
+--- Passage 5 (score: 2.2180) ---
+Source: data/documents/super_local_memory.pdf, Page: 1
+We present SuperLocalMemory, a local-first memory system that eliminates cloud dependency while
+providing trust-aware multi-agent coordination. Our contributions:...
+
+--- Passage 6 (score: 2.1842) ---
+Source: data/documents/super_local_memory.pdf, Page: 8
+We presented SuperLocalMemory, demonstrating that local-first architecture provides effective
+defense against OWASP ASI06 memory poisoning by eliminating the cloud-based attack surfaces
+that current systems depend on, while adaptive learning personalizes retrieval without requiring
+cloud services or...
+
+--- Passage 7 (score: 2.0534) ---
+Source: data/documents/super_local_memory.pdf, Page: 7
+Memory architectures. The survey by Hu et al. [11] taxonomizes agent memory into factual,
+experiential, and working memory. Mem0 [4] combines graph, vector, and key-value storage with
+cloud-default architecture (free tier to enterprise), achieving J=66.9 on LoCoMo; it recently added
+MCP support thro...
+
+--- Passage 8 (score: 1.0507) ---
+Source: data/documents/super_local_memory.pdf, Page: 8
+Standard benchmarks. LoCoMo [18] evaluates conversational agent memory through multi-
+turn dialogue QA. SuperLocalMemory is designed for developer workflow memory—architectural
+decisions, coding patterns, project context—a fundamentally different retrieval task. Developer-
+workflow-specific benchmar...
+
+--- Passage 9 (score: -0.2004) ---
+Source: data/documents/super_local_memory.pdf, Page: 8
+Security. The OWASP Top 10 for Agentic AI [21] identifies memory poisoning (ASI06) as a critical
+threat. Analysis of MCP security [10] reveals tool-level attack vectors. Work on agent privacy [20]
+distinguishes memorization from genuine privacy threats. To our knowledge, SuperLocalMemory
+is the firs...
+
+--- Passage 10 (score: -0.9266) ---
+Source: data/documents/super_local_memory.pdf, Page: 2
+3
+System Architecture
+
+SuperLocalMemory uses a four-layer progressive enhancement architecture (Figure 1) where each
+layer adds capability without replacing lower layers. If any layer fails, the system degrades gracefully
+to the next available layer. The core requires only Python standard library (s...
+
+============================================================
+ANSWER:
+SuperLocalMemory operates entirely locally with zero inference cost, while cloud-based memory systems like Mem0 and Zep are predominantly designed around cloud infrastructure, which creates centralized attack surfaces and exposes data in transit [Passage 3][Passage 4]. SuperLocalMemory provides trust scoring against memory poisoning and maintains privacy-preserving behavioral learning, features that are absent in A-MEM [Passage 1][Passage 4]. Additionally, SuperLocalMemory combines a zero-dependency local-first architecture with Bayesian trust scoring and adaptive local learning, which are not characteristics of the cloud-based systems mentioned [Passage 2][Passage 6].

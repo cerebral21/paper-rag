@@ -1,0 +1,23 @@
+Query: What is the FTS5 full-text search engine and what role does it play as the base retrieval layer in SuperLocalMemory?
+Retrieved 2 passages
+
+--- Passage 1 (score: 3.2153) ---
+Source: data/documents/super_local_memory.pdf, Page: 6
+The core FTS5 retrieval achieves MRR 0.90 (first relevant result at rank 1 for 90% of queries). Layers
+3–4 maintain but do not improve MRR—the Graph and Pattern layers provide structural enrichment
+but do not modify the search ranking algorithm. However, NDCG reveals the critical difference:
+while M...
+
+--- Passage 2 (score: 2.3006) ---
+Source: data/documents/super_local_memory.pdf, Page: 2
+3.1
+Four-Layer Memory Stack
+
+Layer 1: Storage Engine.
+The foundation is SQLite with FTS5 full-text search tokenization and
+optional TF-IDF vectorization [25] via scikit-learn. The DbConnectionManager implements WAL
+(Write-Ahead Logging) for concurrent read access, a thread-safe write queue serializi...
+
+============================================================
+ANSWER:
+The FTS5 full-text search engine is part of the foundation of the SuperLocalMemory system, which uses SQLite for storage and includes tokenization and optional TF-IDF vectorization via scikit-learn [Passage 2]. It serves as the base retrieval layer, achieving a mean reciprocal rank (MRR) of 0.90, indicating that the first relevant result is found at rank 1 for 90% of queries [Passage 1]. The passages do not provide further details about the specific functionalities or mechanisms of the FTS5 engine beyond its integration and performance metrics.

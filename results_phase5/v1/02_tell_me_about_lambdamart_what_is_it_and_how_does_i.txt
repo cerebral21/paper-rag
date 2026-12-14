@@ -1,0 +1,14 @@
+Query: tell me about lambdamart. What is it and how does it work?
+Retrieved 1 passages
+
+--- Passage 1 (score: 2.6356) ---
+Source: data/documents/unified_LTR.pdf, Page: 2
+dates derived from NDCG. LambdaMART is widely adopted in
+industrial ranking systems due to its empirical effectiveness and
+stable optimization behavior. We also experimented with alternative
+objectives, including cross-entropy NDCG [1], but did not observe
+significant improvements over LambdaMART in...
+
+============================================================
+ANSWER:
+LambdaMART is widely adopted in industrial ranking systems due to its empirical effectiveness and stable optimization behavior [Passage 1]. The passages do not provide details on what LambdaMART is or how it works beyond its effectiveness and optimization behavior.
