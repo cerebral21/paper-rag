@@ -4,7 +4,7 @@ name: CI
 # retrieval only, and the image runs with a zero spend cap.
 on:
   push:
-    branches: [phase-3]
+    branches: [main]
   pull_request:
     branches: [main]
 

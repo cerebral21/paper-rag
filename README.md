@@ -332,7 +332,7 @@ The image holds no key and does not set `MAX_SPEND_USD`, so the cap is 0 unless 
 
 ## Continuous integration
 
-On every push to `phase-3` and every pull request to `main`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, with no OpenAI key and no paid calls:
+On every push and pull request to `main`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, with no OpenAI key and no paid calls:
 
 - `ruff check .` and `pytest`;
 - the **baseline check** on CPU (`python scripts/check_baseline.py --device cpu --score-tol 0.0001`): passage count, membership, order, source, page and text must match `results_25_final/` exactly, scores to within 0.0001;
