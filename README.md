@@ -127,7 +127,7 @@ EMBED_MODEL=e5-large python main.py
 
 The 21 committed answers that did not abstain (`results_25_final/`, GPT-4o-mini) were split into 138 factual claims. Each claim is **supported by the cited passage**, **supported by another retrieved passage**, or **not supported**, judged from the retrieved passages alone. This measures grounding, not whether an answer is correct or complete. Definitions and threshold were registered before any labelling ([eval/answers/README.md](eval/answers/README.md)); full tables are in [eval/answers/results.md](eval/answers/results.md).
 
-A Claude subagent in a fresh context labelled every claim, and I labelled a stratified sample of 40 blind. On supported against not supported, Cohen's kappa was **0.886** (raw agreement 0.950), against a threshold of 0.70. My label is final for those 40; the other 98 are the LLM's.
+A Claude subagent in a fresh context labelled every claim, and I labelled a stratified sample of 40 blind. On supported against not supported, Cohen's kappa was **0.886** (raw agreement 0.950), against a threshold of 0.70. My label is final for those 40; the other 98 are the LLM's. In the sample, the only two supported-versus-not disagreements were claims the LLM rejected and I accepted, so the claim support rate may be slightly low.
 
 | | answerable (16 answers) | partial (5 answers) | both |
 |---|---|---|---|
